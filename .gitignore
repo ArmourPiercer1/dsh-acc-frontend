@@ -1,0 +1,13 @@
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.h5
+*.hdf5
+*.bp
+*.parquet
+*.gdf
+*.sdds
+.DS_Store

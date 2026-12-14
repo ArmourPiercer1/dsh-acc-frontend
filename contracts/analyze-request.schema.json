@@ -1,0 +1,236 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "requestId",
+    "workspaceRef",
+    "datasetVersionRef",
+    "operation",
+    "parameters"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "0.1-draft"
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspaceRef": {
+      "type": "string",
+      "pattern": "^acc://[A-Za-z0-9_-]+/[A-Za-z0-9_/-]+$"
+    },
+    "datasetVersionRef": {
+      "type": "string",
+      "pattern": "^acc://[A-Za-z0-9_-]+/[A-Za-z0-9_/-]+$"
+    },
+    "selectionRef": {
+      "type": "string",
+      "pattern": "^acc://[A-Za-z0-9_-]+/[A-Za-z0-9_/-]+$"
+    },
+    "operation": {
+      "enum": [
+        "normalized_emittance",
+        "weighted_stats",
+        "histogram",
+        "bunching"
+      ]
+    },
+    "parameters": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "normalized_emittance"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "plane",
+              "momentumConvention",
+              "groupBy",
+              "weights"
+            ],
+            "properties": {
+              "plane": {
+                "enum": [
+                  "x",
+                  "y"
+                ]
+              },
+              "momentumConvention": {
+                "enum": [
+                  "mechanical_mc",
+                  "canonical_mc"
+                ]
+              },
+              "groupBy": {
+                "enum": [
+                  "station",
+                  "single"
+                ]
+              },
+              "weights": {
+                "enum": [
+                  "dataset",
+                  "unit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "weighted_stats"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fields",
+              "weights"
+            ],
+            "properties": {
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "weights": {
+                "enum": [
+                  "dataset",
+                  "unit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "histogram"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field",
+              "edges",
+              "unit",
+              "normalization"
+            ],
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1
+              },
+              "edges": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1
+              },
+              "normalization": {
+                "enum": [
+                  "count",
+                  "weight",
+                  "density"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "bunching"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "coordinate",
+              "gridKind",
+              "grid",
+              "unit",
+              "weights"
+            ],
+            "properties": {
+              "coordinate": {
+                "type": "string",
+                "minLength": 1
+              },
+              "gridKind": {
+                "enum": [
+                  "wavenumber",
+                  "frequency"
+                ]
+              },
+              "grid": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "unit": {
+                "enum": [
+                  "rad/m",
+                  "Hz"
+                ]
+              },
+              "weights": {
+                "enum": [
+                  "dataset",
+                  "unit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "analyze-request (proposal 0.1)"
+}

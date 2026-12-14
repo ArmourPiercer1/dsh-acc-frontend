@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "0.1-draft",
+  "workspaceRef": "acc://demo/workspaces/w1",
+  "selectionRef": "acc://demo/selections/s1/v1",
+  "datasetVersionRef": "acc://demo/datasets/run001/v1",
+  "stationId": "screen02",
+  "mode": "full_predicate",
+  "count": 120,
+  "populationCount": 100000,
+  "predicate": {
+    "kind": "range_intersection",
+    "bounds": [
+      {
+        "field": "x",
+        "min": 1.5,
+        "max": 2.4,
+        "unit": "mm"
+      }
+    ]
+  },
+  "idSetRef": "acc://demo/idsets/s1/v1"
+}

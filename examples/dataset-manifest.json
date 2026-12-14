@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "0.1-draft",
+  "workspaceRef": "acc://demo/workspaces/w1",
+  "datasetVersionRef": "acc://demo/datasets/run001/v1",
+  "kind": "particle_distribution",
+  "adapter": {
+    "id": "synthetic-csv",
+    "version": "0.1"
+  },
+  "source": {
+    "sourceRef": "acc://demo/sources/f1",
+    "integrity": "unverified",
+    "sha256": null
+  },
+  "sampling": {
+    "kind": "fixed_station",
+    "stationIds": [
+      "screen01",
+      "screen02"
+    ]
+  },
+  "fields": [
+    {
+      "name": "x",
+      "semantic": "position.x",
+      "unit": {
+        "status": "known",
+        "symbol": "mm",
+        "siFactor": 0.001
+      },
+      "frameId": "beamline_local"
+    },
+    {
+      "name": "ux",
+      "semantic": "momentum.x",
+      "unit": {
+        "status": "known",
+        "symbol": "1",
+        "siFactor": 1
+      },
+      "frameId": "beamline_local",
+      "momentumConvention": "mechanical_mc"
+    }
+  ],
+  "capabilities": [
+    "particle.distribution",
+    "particle.track",
+    "diagnostic.weighted_stats"
+  ],
+  "identity": {
+    "status": "verified",
+    "scope": "run001/electrons",
+    "epoch": null
+  },
+  "weightConvention": "macro_count",
+  "species": {
+    "name": "electron",
+    "massKg": 9.1093837e-31,
+    "chargeC": -1.602176634e-19
+  }
+}

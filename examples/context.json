@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "0.1-draft",
+  "workspaceRef": "acc://demo/workspaces/w1",
+  "contextRef": "acc://demo/contexts/c1",
+  "workspaceRevision": 14,
+  "datasetVersionRefs": [
+    "acc://demo/datasets/run001/v1"
+  ],
+  "selectionRefs": [
+    "acc://demo/selections/s1/v1"
+  ],
+  "viewRefs": [
+    "acc://demo/views/v1/rev3"
+  ],
+  "stationId": "screen02"
+}

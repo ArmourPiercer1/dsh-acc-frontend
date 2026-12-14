@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "0.1-draft",
+  "requestId": "req-0001",
+  "workspaceRef": "acc://demo/workspaces/w1",
+  "datasetVersionRef": "acc://demo/datasets/run001/v1",
+  "selectionRef": "acc://demo/selections/s1/v1",
+  "operation": "normalized_emittance",
+  "parameters": {
+    "plane": "x",
+    "momentumConvention": "mechanical_mc",
+    "groupBy": "station",
+    "weights": "dataset"
+  }
+}
