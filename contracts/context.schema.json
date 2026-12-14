@@ -28,28 +28,28 @@
     },
     "datasetVersionRefs": {
       "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
       "items": {
         "type": "string",
         "pattern": "^acc://[A-Za-z0-9_-]+/[A-Za-z0-9_/-]+$"
-      }
+      },
+      "minItems": 1,
+      "uniqueItems": true
     },
     "selectionRefs": {
       "type": "array",
-      "uniqueItems": true,
       "items": {
         "type": "string",
         "pattern": "^acc://[A-Za-z0-9_-]+/[A-Za-z0-9_/-]+$"
-      }
+      },
+      "uniqueItems": true
     },
     "viewRefs": {
       "type": "array",
-      "uniqueItems": true,
       "items": {
         "type": "string",
         "pattern": "^acc://[A-Za-z0-9_-]+/[A-Za-z0-9_/-]+$"
-      }
+      },
+      "uniqueItems": true
     },
     "stationId": {
       "type": "string",

@@ -124,11 +124,11 @@
         },
         "stationIds": {
           "type": "array",
-          "uniqueItems": true,
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "uniqueItems": true
         }
       }
     },
@@ -236,11 +236,11 @@
     },
     "capabilities": {
       "type": "array",
-      "uniqueItems": true,
       "items": {
         "type": "string",
         "minLength": 1
-      }
+      },
+      "uniqueItems": true
     },
     "identity": {
       "type": "object",
