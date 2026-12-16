@@ -1,5 +1,7 @@
 # 40 Tools、Skills 与代码扩展
 
+> v0.1 专题参考。保留授权和结构化调用约束。工具清单、诊断与 Skill 计划属于长期设想。首轮范围见[产品设计](00-product.md)和[交付计划](70-delivery.md)。
+
 ## 1. 领域工具注册表
 
 前缀统一使用 `acc_`（避免 eo/acc 两套命名）。工具族按权限与计算语义分离；不要用一个接受任意字符串的万能工具。`acc_analyze` 的 operation 是可发现的有限枚举及各自 schema，不能隐含 arbitrary code execution。P0 可暴露子集并返回 capability list。

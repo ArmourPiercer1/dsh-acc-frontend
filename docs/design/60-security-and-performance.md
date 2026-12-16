@@ -1,5 +1,7 @@
 # 60 安全、权限、数据面与性能
 
+> v0.1 专题参考。授权与原始数据保护继续适用。任务架构、传输选型和性能数值待验证。首轮范围见[产品设计](00-product.md)和[交付计划](70-delivery.md)。
+
 ## 1. Authority / authorization
 
 宿主负责认证和 per-member-instance/per-tool-call 的调用治理；插件负责对数据引用、实际读取范围和领域副作用实施授权。普通 Agent 与 Team Member 身份不能仅靠 name/label 或由模型填写的 actor。通过公开 seams 核对真实调用上下文；如果没有可验证身份，Agent 的数据访问 fail closed。UI 的 RPC 也按真实 human principal 授权，不能通过浏览器直接访问 worker 来绕过。Team 权限若拒绝，插件不得借分析工具/脚本/后台 job 间接访问。任何会扩大访问范围的动作需要重新授权。工具接收 authorized source ref 而不是无约束绝对路径；读、分析、展示、修改、执行、导出各为不同能力。

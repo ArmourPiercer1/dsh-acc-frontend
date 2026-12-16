@@ -1,66 +1,61 @@
-# 30 Shared Workspace 与交互设计
+# 30 展示能力与前端专题
 
-## 1. 布局与默认行为
+> [当前演示](70-delivery.md)先复用 ParaView，验证 V04 和 V05 的最小子集。其余视图和下文的界面调研在演示后再讨论。
 
-```
-┌─ Import ─ Trajectories ─ Fields ─ Phase Space ─ Diagnostics ─ Compare ─ Save ─┐
-│ Data Explorer      │ View A: particle + geometry  │ Inspector / Properties │
-│ Runs / datasets    │──────────────────────────────│ Selection / actions    │
-│ Selections         │ View B: phase space          │ Units / provenance     │
-│ Analysis DAG       │ View C: spectrum             │ Diagnostics / warnings │
-├────────────────────┴──────────────────────────────┴────────────────────────┤
-│ Station/time/pass slider, playback, render budget, progress, linked groups │
-├───────────────────────────────────────────────────────────────────────────┤
-│ DSH existing chat surface: attach typed context, open results, review edits │
-└───────────────────────────────────────────────────────────────────────────┘
-```
+v0.2 提案 · 2026-12-16 · [产品边界](00-product.md) · [长期交互设想](vision-v0.1/30-workspace-and-ui.md)
 
-不另造聊天协议。优先复用宿主的消息附加/工具结果显示能力；如果当前无公开 attachment seam，P0 可以在 Inspector 中生成可复制的 scoped context ref，由用户粘贴到已有聊天入口，并用 `acc_inspect` 解析。不能假定可写入 SessionEvents；不得用后端隐式“当前选择”替代显式引用。
+## 默认体验
 
-## 2. 标准 View 类型与最小能力
+进入工作区首先看到三维视口。没有数据时提供打开授权结果的入口和简短提示。收到第一个可显示的三维结果时，建议自动取景。已有用户视图时，新结果只提示可打开。仅有二维数据时可直接查看对应图，不生成虚构的三维场景。
 
-| View | P0 | P1+ |
+三维场景可以随时返回，切换科研图后保留相机、图层和显示设置。默认不铺满固定报告。结果需能按运行查找，名称能区分对象、物理量和取样位置，例如“运行 24 / 出口屏 / x–pₓ”。具体布局与 DSH 挂载点待定。
+
+## 六类高频视图
+
+下表定义首轮能力目标。每项先实现一种可直接审查的表现形式，再据调研增加显示模式。仅对输入具备相应物理语义的情况开放。
+
+| 视图 | Agent 指明的内容 | 人应能看清或操作的内容 |
 |---|---|---|
-| trajectory | XZ/YZ 投影、按 ID 着色、站标记、断点 | 3D、几何与场叠加、能量/时间着色、播放 |
-| field | Cartesian 分量与幅值、2D 正交切片、单位色标 | 矢量、任意切面、等值面、场线、网格与几何叠加 |
-| phase_space | x–px / y–py / z–pz、散点/密度、刷选 | 自由字段、分片、关联矩阵、边缘分布 |
-| beamline | station 列表、s 或 pass 序列与 marker | 元件 glyph、曲线与元件联动、参考轨道 |
-| diagnostic | histogram、line、scatter、指标卡片 | 多轴、切片统计、相关性、误差/置信区间 |
-| comparison | 独立 panel 和统一指标；不强制对齐 | 多 run 对齐、差值/比值、扫描热图、Pareto |
+| V01 粒子轨迹 | 粒子数据、可选着色量 | 三维轨迹、正交投影、线宽与颜色。按可信轨迹记录或稳定身份及顺序连线，缺段断开。只有单帧分布时明确提示。 |
+| V02 三维电磁场 | 场、分量或幅值、时间步 | 在三维空间辨认场的位置、方向和强弱。建议先做有比例说明的矢量箭头与可定位切片。场线、等值面等按调研排序。 |
+| V03 沿曲线场函数 | 路径、场分量、横轴 | 支持轴线、两点直线和已有有序曲线。可查看采样路径、方向和单位。横轴明确为弧长或指定坐标，场分量与切向投影分开标注。域外留空并说明。 |
+| V04 平面场热力图 | 平面、场量、时间步 | 平面在场景中可定位，独立二维图可读出面内坐标、色标、单位和无数据区域。先覆盖正交切片，任意面需给定面内方向。 |
+| V05 截面粒子分布 | 观测屏或取样面、粒子种类 | 支持等比例束斑散点和密度图。标明穿屏记录、带厚度的时间快照切片或轨迹交点等实际来源，不默认把三者互换。 |
+| V06 截面相空间 | 同一截面、两轴物理量 | 支持 x–pₓ、y–pᵧ 等散点或密度图。有明确斜率定义才提供 x–x′ 等选项。标明动量约定和参考量，允许与束斑核对取样位置。 |
 
-轴必须标物理量、单位、frame/采样语义（在 Inspector 可查）；图层有可用性检查。默认线性色标，适用时提供 log/symlog 与单位提示；带符号场不能直接 log。色标范围跨时间是否固定应可见。粒子稀疏 scatter 使用稳定抽样，密度使用全数据 binning；明确显示 `N_rendered / N_total`。粒子权重与显示点数不混淆。
+**沿程演化图**作为扩展视图。具备束线描述时采用 Lattice Synoptic，元件符号与各行曲线共用参考轨道弧长 s，宽度对应元件长度，薄元件用位置标记。缩放时保持对齐。按类型区分颜色和形状，按已知的聚焦方向或极性区分上下位置或轮廓，提供图例。无可靠束线信息时只绘已有曲线，不从场峰推测器件。任意采样路径的弧长不能直接当作束线 s。
 
-## 3. 快捷按钮与上下文操作
+可对照 [Accelerator Toolbox 的元件符号](https://atcollab.github.io/at/_modules/at/plot/synopt.html)和 [MAX IV 的上下位置示例，第 18 页](https://indico.jacow.org/event/95/contributions/11877/attachments/1245/6495/IPAC-2026-Chapon-Synchrotron.pdf#page=18)。具体色表与符号在前端专题中确定。
 
-常驻按钮只保留导入、六类 View、保存/恢复。针对当前数据能力自动禁用不可用的操作并解释原因。`Ctrl/Cmd+Z` 回退当前工作台可撤销操作（不撤销物理计算本身）；不覆盖宿主键位。
+## 跨视图的最低要求
 
-右键/Inspector 操作随对象类型变化：
+- **场景操作**。旋转、平移、滚轮缩放、适应全部、标准轴向与等轴测视角、正交投影。可独立开关图层、调整透明度、剖切、着色量及色标范围。允许显式横向放大，画面及导出均标明倍率。
+- **定位和读数**。路径、平面有名称、坐标系和方向，关联图能在场景中定位取样对象。几何、场和粒子叠加前检查单位、坐标变换和采样条件，缺项时分开显示并说明。
+- **图表和输出**。支持缩放、复位、悬停读数与图片导出。默认图能独立读懂，包含来源标识、坐标量与单位、站点或时刻、必要的图例和色标。有正负的场分量与非负幅值采用可辨认的不同色标。禁止用截断、零填充或平滑掩盖数据缺口。
+- **大数据与播放**。标明显示数与总数，改变绘制预算不得改变完整数据的分箱或统计。具有有序帧时可播放、暂停和逐帧查看，区分物理时间与站序。无时序时保留静态结果。
+- **失败与恢复**。区分加载、可查看、缺少信息、权限不足、来源已变和失败。说明受影响的图层和可采取的下一步，保留其他可用结果。工具接受请求不等于画面已生成。
 
-- Particle selection：Track upstream/downstream；Compare to complement；Compute emittance/spectrum；Attach to Agent。
-- Field ROI：Sample field；Plot on-axis；Integrate along path（明确路径及量）；Attach to Agent。
-- Station/element：Show phase space；Compare before/after；Show field overlap。
-- Diagnostic anomaly：定位元件、标记区间；创建假设调查任务，而非自动宣称原因。
+## 前端专题调研
 
-Agent 生成结果默认进入 Agent Results 区或独立 tab；用户显式 Accept/Open 后切换焦点。允许选择“跟随 Agent”，但为每个客户端的可关闭选项。
+**先比较两种布局。** 两案都保留三维状态，沿用 DSH 对话入口。图中仅示意结果区的空间分配，具体宿主尺寸和入口待验证。
 
-## 4. 三种状态，不混为一谈
+```text
+A  场景与图表共用主区域            B  三维与科研图并排
+┌────────┬─────────────────────┐   ┌────────┬───────────┬─────────┐
+│运行与图│ 3D | Ez | 束斑 | x–pₓ│   │运行与图│           │ Ez 曲线 │
+│        ├─────────────────────┤   │        │ 三维场景  ├─────────┤
+│ 图层   │    当前视图          │   │ 图层   │ 路径与截面│ 出口束斑│
+└────────┴─────────────────────┘   └────────┴───────────┴─────────┘
+```
 
-- Durable shared domain：datasets、selections、views、analysis DAG、snapshots、jobs；host 持有权威，按 workspace revision 提交。
-- Client-local ephemeral state：焦点、camera、hover、drag、scroll、临时时间游标；不同浏览器标签独立，默认不向所有成员广播。可由用户显式保存 camera/bookmark。
-- Context attachment：把某次用户明确提交的 ViewRef、SelectionRef、DatasetVersionRef、station、revision 等冻结为不可变 `ContextRef`，随消息/复制引用使用；不随之后的拖动变化。
+A 给长束线和精细读数留出宽度，B 方便同时核对取样位置与结果。建议先验证默认 A、按需分屏的组合，属性面板可收起。三维常驻是否还要求始终可见，由任务走查决定。
 
-建议 `LinkGroup` 对象包含 linked views、同步维度（station/time/selection/axis domain）、alignment rule。Selection linkage 与 camera linkage 分开。多 run 的同一 s 位置不自动等价；需指定显式 alignment（station mapping / s transform / turn mapping）。图表收到 event 后不得把其反向当作本地用户命令，避免循环更新。
+| 待讨论问题 | 专题要产出的决定 |
+|---|---|
+| 给定 DSH 对话占用的空间，场景与图表如何共存？ | 桌面宽屏和窄工作区的布局、面板收放、标签与分屏规则 |
+| 多次运行连续出图，怎样找回正确结果？ | 导航树按运行还是图种分组，新结果提示、同名处理及返回路径 |
+| 三维观察如何符合研究者习惯？ | 鼠标与触控板映射、旋转中心、标准视角、长束线比例、复位和快捷键冲突处理 |
+| 在图上改哪些参数需要重新采样？ | 区分本地显示修改与新建结果，明确移动切片、切换时间步和更换变量的行为 |
+| 怎样让默认图直接用于组内审查？ | 场景背景、刻度与字体、单位、色标、束线符号及导出样张。界面强调色与物理量色标分开，颜色以外保留形状或文字线索。 |
 
-## 5. 命令与并发协议
-
-所有共享写命令由 host 认证、校验、CAS、持久化，然后发送事件。命令具 `requestId`、`workspaceRef`、`expectedRevision`、`op`、typed args；真实 actor 由宿主绑定，不接受自报身份。响应包含 `newRevision`、变更对象、warnings。重试同 requestId+相同请求摘要返回既有结果；同 ID 不同请求为冲突。revision mismatch 返回 `REVISION_CONFLICT` 和最新引用，不盲目覆盖。读取引用固定到版本，不依赖默认“当前工作台”。读操作不需要写 CAS，但需授权和源版本检查。
-
-事件序列：`DatasetRegistered`, `SelectionCreated`, `ViewCreated`, `ViewUpdated`, `JobChanged`, `ResultPublished`, `SnapshotSaved` 等；event 带单调 cursor 与 workspace revision。客户端先获取 snapshot+cursor，再从 cursor 订阅；检测 gap 重取 snapshot，重放幂等。任务进度可走独立带 jobId 的非持久化节流流，最终状态落库。view 创建默认追加且支持版本检查，不能未经用户授权改变已有人的视图。私有选择的可见性按 actor/workspace ACL 处理；附加 context 不扩大底层权限。
-
-## 6. 示例：异常粒子调查
-
-1. 用户在出口相空间的 density plot 选择一个真实坐标区域；host 对完整数据执行 predicate，创建 Selection S、报告 120/100000 宏粒子以及权重占比；若仅选中渲染样本，显示 sampled 警告。
-2. 用户把 S 附到问题中，随后缩放/切换站不改变 S。
-3. Agent inspect S 与 dataset capabilities；有 ID 才追踪，否则报告不可追踪并请求数据。追踪时报告 missing IDs、lost 状态和存活分母，不能静默丢粒子。
-4. Agent 分析 S 和补集的能谱、发射度，创建只读结果及联动 view；引用 exact dataset version。UI 显示结果来源、定义、缺失数据。
-5. 用户选择应用新视图、保存 snapshot。关闭浏览器/重启 host 后可恢复状态与统计；若 raw bytes 变化，旧结果仅以 cached + stale 标识查看，必须重新导入才能复算。
+**调研方法**。对照 CST、ParaView 的模型导航与结果检查流程，以及加速器软件的沿程图。用同一组合成电子枪场景制作两套低保真原型，分别完成“剖开电极查看轨迹”“由场曲线找回取样路径”“核对同一屏的两张图”“在新结果到达时继续旧审查”。记录切换次数、误认运行或截面的情况、能否恢复原视角和导出图脱离 GUI 后的可读性。交付布局取舍、操作表、六类视图样张及空白和错误状态。原型仅用于评审。
