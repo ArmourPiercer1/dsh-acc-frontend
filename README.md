@@ -21,7 +21,7 @@
 
 ## 快捷视觉预览
 
-只看看 R6 界面、不启动 DSH/后端时，可打开 [`mock/r6/index.html`](mock/r6/index.html)（同一份也放在 [`mock/ui-v2/index.html`](mock/ui-v2/index.html)，右侧栏若仍指向旧路径可直接看到新预览）：单文件、内联合成数据、无外部资源；顶部下拉可切换图组 v2/v1、单图、未关联运行、原生视图和 Result 占位。它只用于快速评审和截图，不是正式 UI，也不证明宿主集成。R6 之前的 v6 评审原型保留在 [`mock/ui-v2/index-v6.html`](mock/ui-v2/index-v6.html)。
+只看看 R6 界面、不启动 DSH/后端时，可打开 [`mock/r6/index.html`](mock/r6/index.html)（同一份也放在 [`mock/ui-v2/index.html`](mock/ui-v2/index.html)，右侧栏若仍指向该路径可直接看到新预览）：单文件、内联合成数据、无外部资源，沿用 v6 评审原型的三栏骨架——左侧「来源 → 结果」数据树、中央画布子栏、右侧读数/属性/来源与版本检视器；窄栏/停靠模式自动折叠为结果下拉 + 下方检视器。它支持结果选择、子栏「展示 ▾」菜单（已安装 renderer 与能力不匹配原因）、「后处理…」弹窗（参数校验、生成带「派生」徽标的新 Result 并保留原结果）、2×2 图组与版本切换（保留子图与缩放），以及静态图只读说明。`Synthetic table` 用于演示没有默认 renderer 的 Result 如何先选展示或运行重命名列后处理。它只用于快速评审和截图，不是正式 UI，也不证明宿主集成；R6 之前的 v6 评审原型保留在 [`mock/ui-v2/index-v6.html`](mock/ui-v2/index-v6.html)。
 
 ## 产品方向
 

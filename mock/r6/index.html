@@ -3,792 +3,2001 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>acc · R6 UI 预览</title>
+<title>加速器结果 · R6 UI 预览（基于 v6 评审原型）</title>
 <style>
-  :root {
-    color-scheme: light;
-    --dsw-alias-label-primary: #16181d;
-    --dsw-alias-label-secondary: #6b7280;
-    --dsw-alias-border-l2: #d6dae1;
-    --dsw-alias-link: #2563eb;
-    --dsw-alias-label-error: #b91c1c;
-    --dsw-alias-state-success-primary: #15803d;
-    --dsw-alias-state-error-primary: #b91c1c;
-    --dsw-alias-state-warn-primary: #9a3412;
-    --dsw-alias-state-warn-label: #9a3412;
-    --dsw-alias-state-warn-tertiary: #fff7ed;
-    --dsw-alias-state-warn-secondary: #fed7aa;
-    --dsw-alias-bg-layer-1: #f7f8fa;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
-  body {
-    display: flex; flex-direction: column; height: 100vh; background: #eef1f5;
-    color: var(--dsw-alias-label-primary);
-    font: 13px/1.45 ui-sans-serif, system-ui, "Segoe UI", "Noto Sans SC", sans-serif;
-  }
-  #demo-bar {
-    flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-width: 0;
-    padding: 5px 10px; border-bottom: 1px solid #d5dbe5; background: #ffffff;
-    font-size: 11px; color: #556071;
-  }
-  #demo-bar strong { color: #1f2937; font-weight: 600; white-space: nowrap; }
-  #demo-select {
-    height: 24px; max-width: 240px; font: inherit; font-size: 11px;
-    border: 1px solid #d5dbe5; border-radius: 4px; background: #fff; color: #1f2937;
-  }
-  #demo-note { color: #7b8594; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  #shell {
-    flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; overflow: hidden;
-    background: #ffffff;
-  }
-  #app { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; }
-  .acc-root {
-    flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; box-sizing: border-box;
-    padding: 10px 10px 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden;
-  }
-  .acc-header { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .acc-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .acc-title {
-    flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; font-weight: 600;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .acc-chip {
-    flex: 0 0 auto; font-size: 10px; line-height: 15px; padding: 0 6px; border-radius: 999px;
-    border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary);
-    white-space: nowrap;
-  }
-  .acc-chip.ok { color: var(--dsw-alias-state-success-primary); }
-  .acc-chip.fail { color: var(--dsw-alias-label-error); }
-  .acc-chip.wait { color: var(--dsw-alias-state-warn-primary); }
-  .acc-chip.info { color: var(--dsw-alias-link); }
-  .acc-submeta {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
-    font-size: 10.5px; color: var(--dsw-alias-label-secondary); min-width: 0;
-  }
-  .acc-submeta > span { min-width: 0; overflow-wrap: anywhere; }
-  .acc-versions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 10.5px; color: var(--dsw-alias-label-secondary); }
-  .acc-version-btn {
-    height: 20px; padding: 0 6px; font: inherit; font-size: 10px; border-radius: 4px;
-    border: 1px solid var(--dsw-alias-border-l2); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer;
-  }
-  .acc-version-btn.active { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-link); font-weight: 600; }
-  .acc-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
-  .acc-btn {
-    flex: 0 0 auto; height: 23px; padding: 0 7px; font: inherit; font-size: 11px;
-    color: var(--dsw-alias-label-primary); background: transparent;
-    border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; cursor: pointer;
-  }
-  .acc-btn.link { color: var(--dsw-alias-link); }
-  .acc-btn:disabled { opacity: .55; cursor: default; }
-  .acc-stage {
-    position: relative; flex: 1 1 auto; min-height: 140px; min-width: 0;
-    border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; overflow: hidden;
-    background: var(--dsw-alias-bg-layer-1); display: flex; flex-direction: column;
-  }
-  .acc-stage-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .acc-viewer { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .acc-image-area {
-    position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden;
-    background: var(--dsw-alias-bg-layer-1); touch-action: none; user-select: none; cursor: grab;
-  }
-  .acc-image-area.dragging { cursor: grabbing; }
-  .acc-image {
-    position: absolute; left: 50%; top: 50%; max-width: none; max-height: none;
-    transform-origin: center center; pointer-events: none; user-select: none;
-  }
-  .acc-zoom-badge {
-    position: absolute; right: 5px; bottom: 5px; font-size: 9.5px; padding: 0 4px;
-    border-radius: 3px; color: var(--dsw-alias-label-secondary);
-    background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2);
-    pointer-events: none;
-  }
-  .acc-controls {
-    flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
-    padding: 4px 5px; border-top: 1px solid var(--dsw-alias-border-l2);
-  }
-  .acc-ctrl {
-    height: 21px; padding: 0 6px; font: inherit; font-size: 10.5px; color: var(--dsw-alias-label-primary);
-    background: transparent; border: 1px solid var(--dsw-alias-border-l2); border-radius: 4px; cursor: pointer;
-  }
-  .acc-pct { margin-left: auto; font-size: 10px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
-  .acc-caption { flex: 1 1 120px; min-width: 0; font-size: 10px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .acc-thumbs {
-    flex: 0 0 auto; display: flex; gap: 4px; padding: 4px 5px; overflow-x: auto;
-    border-top: 1px solid var(--dsw-alias-border-l2);
-  }
-  .acc-thumb {
-    flex: 0 0 auto; width: 38px; height: 34px; padding: 2px; border-radius: 4px;
-    border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); cursor: pointer;
-  }
-  .acc-thumb.active { border-color: var(--dsw-alias-link); box-shadow: 0 0 0 1px var(--dsw-alias-link); }
-  .acc-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .acc-grid-shell { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 6px; gap: 5px; }
-  .acc-grid { flex: 1 1 auto; min-height: 0; display: grid; gap: 6px; grid-auto-rows: minmax(0, 1fr); }
-  .acc-grid-cell {
-    min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 3px;
-    padding: 3px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l2);
-    background: var(--dsw-alias-bg-layer-1); color: inherit; cursor: pointer;
-  }
-  .acc-grid-cell.active { border-color: var(--dsw-alias-link); box-shadow: 0 0 0 1px var(--dsw-alias-link); }
-  .acc-grid-img-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .acc-grid-img-wrap img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
-  .acc-grid-caption { flex: 0 0 auto; font-size: 9.5px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .acc-grid-empty { min-height: 0; border-radius: 4px; border: 1px dashed var(--dsw-alias-border-l2); }
-  .acc-grid-foot { flex: 0 0 auto; font-size: 10px; color: var(--dsw-alias-label-secondary); }
-  .acc-notice {
-    height: 100%; min-height: 120px; display: flex; align-items: center; justify-content: center;
-    padding: 12px 14px; text-align: center; color: var(--dsw-alias-label-secondary);
-    font-size: 11.5px; line-height: 1.5; white-space: pre-wrap;
-  }
-  .acc-notice.error { color: var(--dsw-alias-label-error); }
-  .acc-hint {
-    flex: 0 0 auto; min-height: 13px; font-size: 10px; color: var(--dsw-alias-label-secondary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden;
-    text-overflow: ellipsis; white-space: nowrap;
-  }
-  .acc-facts { flex: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 8px; font-size: 10.5px; min-width: 0; }
-  .acc-facts dt { color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-  .acc-facts dd {
-    margin: 0; color: var(--dsw-alias-label-primary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .acc-warn {
-    flex: 0 0 auto; font-size: 10.5px; line-height: 1.4; padding: 3px 6px; border-radius: 4px;
-    color: var(--dsw-alias-state-warn-label); background: var(--dsw-alias-state-warn-tertiary);
-    border: 1px solid var(--dsw-alias-state-warn-secondary); max-height: 76px; overflow-y: auto;
-  }
-  .acc-source { flex: 0 0 auto; font-size: 10px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .acc-list-wrap {
-    flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: 38%;
-    border-top: 1px solid var(--dsw-alias-border-l2); padding-top: 5px; gap: 4px;
-  }
-  .acc-list-head { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--dsw-alias-label-secondary); }
-  .acc-list-head strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
-  .acc-list { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
-  .acc-group { display: flex; flex-direction: column; gap: 2px; }
-  .acc-group-head { display: flex; align-items: center; gap: 5px; padding-left: 2px; font-size: 10px; color: var(--dsw-alias-label-secondary); min-width: 0; }
-  .acc-group-head span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .acc-row {
-    display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; padding: 3px 4px;
-    border-radius: 5px; border: 1px solid transparent; background: transparent; text-align: left;
-    color: inherit; cursor: pointer; font: inherit;
-  }
-  .acc-row.active { background: var(--dsw-alias-bg-layer-1); border-color: var(--dsw-alias-link); }
-  .acc-thumbbox {
-    flex: 0 0 auto; width: 32px; height: 32px; border-radius: 4px; overflow: hidden;
-    border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
-    display: flex; align-items: center; justify-content: center;
-  }
-  .acc-thumbbox img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .acc-glyph { font-size: 8.5px; line-height: 1.15; text-align: center; color: var(--dsw-alias-label-secondary); padding: 2px; word-break: break-all; }
-  .acc-rowtext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-  .acc-rowtitle { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .acc-rowmeta { font-size: 9.5px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .acc-currenttag {
-    flex: 0 0 auto; font-size: 9px; color: var(--dsw-alias-link);
-    border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; padding: 0 4px;
-  }
-  .acc-menu { position: relative; font-size: 10.5px; }
-  .acc-menu > summary { list-style: none; cursor: pointer; user-select: none; padding: 2px 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 4px; color: var(--dsw-alias-link); width: max-content; }
-  .acc-menu > summary::-webkit-details-marker { display: none; }
-  .acc-menu-body {
-    position: absolute; z-index: 5; left: 0; top: 24px; width: 236px; max-height: 250px; overflow-y: auto;
-    padding: 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px;
-    background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 6px;
-  }
-  .acc-menu-service { display: flex; flex-direction: column; gap: 3px; padding-bottom: 5px; border-bottom: 1px solid var(--dsw-alias-border-l2); }
-  .acc-menu-service:last-child { border-bottom: 0; padding-bottom: 0; }
-  .acc-menu-service strong { font-size: 10.5px; }
-  .acc-menu-muted { font-size: 10px; line-height: 1.35; color: var(--dsw-alias-label-secondary); }
-  .acc-field { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; font-size: 9.5px; color: var(--dsw-alias-label-secondary); }
-  .acc-range-row { display: flex; align-items: center; gap: 4px; }
-  .acc-range-row input { flex: 1 1 auto; min-width: 0; accent-color: var(--dsw-alias-link); }
-  .acc-native-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
-  .acc-native-wrap canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
-  .acc-preview-note { font-size: 10px; color: var(--dsw-alias-link); }
-  @media (max-width: 520px) {
-    #demo-note { display: none; }
-    #demo-bar { padding: 4px 6px; gap: 6px; }
-    #demo-select { max-width: 190px; }
-  }
+
+:root{
+  --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --bg:#0b0c0e; --window:#101113; --panel:#131417; --panel-2:#181a1e; --plot-bg:#0d0e11;
+  --border:#22242a; --border-strong:#363a44; --text:#e7e8ea; --muted:#9aa0aa; --faint:#6b717c;
+  --accent:#8aa9ff; --accent-ink:#0c1220; --accent-tint:rgba(138,169,255,.12);
+  --warn:#d6a85a; --warn-bg:rgba(214,168,90,.10); --warn-border:rgba(214,168,90,.28);
+  --ok:#62a884; --err:#dd6f68; --hover:rgba(255,255,255,.045); --sel:rgba(138,169,255,.28); --nodata:rgba(255,255,255,.04);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:13px;line-height:1.45;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+::selection{background:var(--sel)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.dim{color:var(--faint)}
+
+.shell{display:flex;height:100vh;width:100%}
+.host-note{display:none;flex:1 1 auto;min-width:0;align-items:center;justify-content:center;padding:32px;background:var(--bg);overflow-y:auto}
+.shell.mode-docked .host-note{display:flex}
+.host-note-inner{max-width:320px;display:flex;flex-direction:column;gap:8px}
+.hn-kicker{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
+.hn-title{margin:0;font-size:15px;font-weight:600}
+.host-note p{margin:0;font-size:12px;line-height:1.65;color:var(--muted)}
+.hn-mono{font-family:var(--font-mono);font-size:10.5px;color:var(--faint) !important}
+.host-note .btn{align-self:flex-start;margin-top:6px}
+.window{position:relative;flex:1 1 auto;min-width:0;display:flex;flex-direction:column;height:100vh;background:var(--window);overflow:hidden}
+.shell.mode-docked .window{flex:0 0 320px;width:320px;border-left:1px solid var(--border-strong)}
+
+/* top bar */
+.topbar{height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px 0 14px;border-bottom:1px solid var(--border);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.brand svg{width:18px;height:18px;color:var(--accent);flex:none}
+.brand-name{font-size:12.5px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+.brand-sub{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.1em;color:var(--faint);text-transform:uppercase;white-space:nowrap}
+.topbar-actions{display:flex;align-items:center;gap:4px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;white-space:nowrap;font-size:12px;transition:background .12s,border-color .12s,color .12s}
+.btn:hover{background:var(--hover);border-color:var(--border-strong)}
+.btn:focus-visible,.iconbtn:focus-visible,.seg button:focus-visible,.dropzone:focus-visible,.linkbtn:focus-visible,.twisty:focus-visible,.trow:focus-visible,.resizer:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{border-color:transparent}
+.btn svg,.iconbtn svg{width:15px;height:15px;flex:none}
+.iconbtn{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;border:1px solid transparent;background:transparent;cursor:pointer;color:var(--muted);flex:none;padding:0}
+.iconbtn:hover{background:var(--hover);color:var(--text)}
+
+/* result bar (compact only) */
+.result-bar{display:none}
+.layout-compact .result-bar{display:flex;align-items:center;gap:8px;padding:8px 12px 0;flex:none}
+.result-bar label{font-size:10px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase;font-weight:600}
+.result-bar select{flex:1;min-width:0}
+
+/* layout: rail / stage / inspector + resizers */
+.layout{flex:1;min-height:0;min-width:0;display:flex}
+.rail{flex:0 0 auto;width:var(--rail-w,248px);min-width:0;min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--border);background:var(--panel);overflow:hidden}
+.inspector{flex:0 0 auto;width:var(--insp-w,300px);min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--panel);overflow:hidden}
+.stage{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;padding:10px 14px 10px;gap:8px;background:var(--window)}
+.resizer{flex:0 0 7px;position:relative;cursor:col-resize;touch-action:none;outline:none}
+.resizer::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:1px;background:transparent;transition:background .12s}
+.resizer:hover::after,.resizer.dragging::after,.resizer:focus-visible::after{background:var(--accent);left:2px;width:2px}
+.resizer[hidden]{display:none}
+.panel-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:30px;padding:6px 6px 4px 10px}
+.panel-name{font-size:10px;font-weight:600;letter-spacing:.09em;color:var(--faint);text-transform:uppercase;white-space:nowrap}
+.panel-actions{display:flex;align-items:center;gap:2px}
+.collapse-btn{width:22px;height:22px;border-radius:5px;color:var(--faint)}
+.collapse-btn:hover{color:var(--text)}
+.collapse-btn svg{width:12px;height:12px;transition:transform .12s}
+.rail-body{flex:1;min-height:0;overflow-y:auto;padding:0 6px 14px}
+.inspector-body{flex:1;min-height:0;overflow-y:auto;padding:2px 14px 24px}
+.rail.collapsed,.inspector.collapsed{width:30px !important;flex-basis:30px;padding:0}
+.rail.collapsed .rail-body,.inspector.collapsed .inspector-body{display:none}
+.rail.collapsed .panel-bar,.inspector.collapsed .panel-bar{flex-direction:column;justify-content:flex-start;align-items:center;gap:8px;padding:8px 0;min-height:0}
+.rail.collapsed .panel-name,.inspector.collapsed .panel-name{writing-mode:vertical-rl;text-orientation:mixed;letter-spacing:.18em;font-size:9.5px;line-height:1;padding:4px 0}
+.rail.collapsed #rail-collapse svg,.inspector.collapsed #insp-collapse svg{transform:rotate(180deg)}
+.layout-compact .layout{display:flex;flex-direction:column;overflow-y:auto;flex:1;min-height:0}
+.layout-compact .rail{display:none}
+.layout-compact .resizer{display:none}
+.layout-compact .panel-bar{display:none}
+.layout-compact #inspector .panel-bar{display:flex}
+.layout-compact .stage{padding:10px 12px 8px;gap:8px;flex:none}
+.layout-compact .inspector{width:auto;flex:none;border-left:none;border-top:1px solid var(--border);overflow:visible}
+.layout-compact .inspector.collapsed{width:auto !important;flex-basis:auto}
+.layout-compact .inspector.collapsed .panel-bar{flex-direction:row;justify-content:space-between;align-items:center;padding:6px 10px 4px;min-height:30px}
+.layout-compact .inspector.collapsed .panel-name{writing-mode:horizontal-tb;text-orientation:mixed;letter-spacing:.09em;font-size:10px;padding:0}
+.layout-compact .inspector-body{overflow:visible;padding:12px 12px 28px}
+
+/* rail: file tree (source -> result) */
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 6px;font-size:10px;font-weight:600;letter-spacing:.09em;color:var(--faint);text-transform:uppercase}
+.insp-sec .sec-head{padding:0 0 8px}
+.sec-meta{font-family:var(--font-mono);font-weight:400;letter-spacing:.02em;color:var(--faint);font-size:10px;text-transform:none;white-space:nowrap}
+.tree{display:flex;flex-direction:column;gap:1px}
+.tree-tools{display:flex;align-items:center;justify-content:space-between;padding:1px 4px 6px}
+.tree-count{font-family:var(--font-mono);font-size:9.5px;color:var(--faint)}
+.tnode{display:flex;flex-direction:column}
+.trow{display:flex;align-items:flex-start;gap:6px;border:1px solid transparent;border-radius:6px;background:none;text-align:left;width:100%;color:inherit;font:inherit;cursor:pointer}
+.source-row{padding:4px 4px 4px 2px}
+.twisty{flex:none;width:18px;height:22px;display:grid;place-items:center;border:0;background:transparent;color:var(--faint);cursor:pointer;border-radius:4px;padding:0}
+.twisty:hover{background:var(--hover);color:var(--text)}
+.twisty svg{width:11px;height:11px;transition:transform .12s}
+.twisty[aria-expanded="true"] svg{transform:rotate(90deg)}
+.source-btn{flex:1;min-width:0;display:flex;gap:7px;align-items:flex-start;text-align:left;border:0;background:transparent;color:inherit;cursor:pointer;padding:1px 2px;border-radius:5px;font:inherit}
+.source-btn:hover .sname{color:var(--text)}
+.scount{flex:none;align-self:center;padding:0 3px 0 0;font-family:var(--font-mono);font-size:9.5px;color:var(--faint)}
+.src-text{display:flex;flex-direction:column;min-width:0}
+.sname{font-size:12px;line-height:1.35;font-weight:500;overflow-wrap:anywhere}
+.smeta{font-size:10px;color:var(--faint);font-family:var(--font-mono);line-height:1.45;margin-top:1px;overflow-wrap:anywhere}
+.dot{width:5px;height:5px;border-radius:50%;margin-top:6px;background:var(--ok);flex:none}
+.dot.local{background:var(--accent)}
+.tchildren{display:flex;flex-direction:column;gap:1px;margin-left:15px;padding-left:9px;border-left:1px solid var(--border);margin-top:1px;margin-bottom:3px}
+.tnode.collapsed > .tchildren{display:none}
+.result-row{flex-direction:column;align-items:stretch;gap:2px;padding:5px 7px 5px 9px;position:relative}
+.result-row:hover{background:var(--hover)}
+.tres-inline{display:flex;align-items:flex-start;gap:6px;width:100%}
+.rtitle{font-size:12px;line-height:1.35;display:flex;align-items:center;gap:6px;flex-wrap:wrap;overflow-wrap:anywhere;flex:1;min-width:0}
+.rmeta{font-size:10px;color:var(--faint);display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.result-row[aria-selected="true"]{background:var(--accent-tint);border-color:transparent}
+.result-row[aria-selected="true"]::before{content:"";position:absolute;left:1px;top:7px;bottom:7px;width:2px;border-radius:1px;background:var(--accent)}
+.pane-tags{display:inline-flex;gap:2px;align-items:center;flex:none;margin-top:1px}
+.pane-tag{font-family:var(--font-mono);font-size:8.5px;line-height:1.5;border:1px solid var(--border-strong);border-radius:3px;padding:0 3px;color:var(--muted);flex:none}
+.pane-tag.current{color:var(--accent);border-color:currentColor}
+.tree-empty{font-size:11px;color:var(--faint);padding:6px 8px}
+.badge{font-family:var(--font-mono);font-size:9px;letter-spacing:.05em;padding:0 4px;border-radius:3px;border:1px solid currentColor;line-height:1.45;white-space:nowrap;text-transform:uppercase;color:var(--faint)}
+.badge.derived{color:var(--accent)}
+.badge.local{color:var(--ok)}
+.dropzone{margin:8px 2px 0;width:calc(100% - 4px);display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px dashed var(--border-strong);border-radius:7px;background:transparent;color:var(--muted);font-size:11px;line-height:1.4;cursor:pointer;text-align:left}
+.dropzone:hover{border-color:var(--accent);color:var(--text);background:var(--hover)}
+.dropzone svg{width:16px;height:16px;flex:none;opacity:.8}
+.dropzone b{color:var(--text);font-weight:500}
+
+/* stage: multi-pane comparison */
+.stage-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px;padding:0 2px}
+.stage-bar-left{display:flex;align-items:baseline;gap:10px;min-width:0}
+.sb-title{font-size:10px;font-weight:600;letter-spacing:.09em;color:var(--faint);text-transform:uppercase;white-space:nowrap}
+.stage-tip{font-size:10px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-tip::before{content:"·";margin-right:6px;color:var(--faint)}
+.layout-compact .stage-tip{display:none}
+.pane-grid{flex:1;min-height:0;min-width:0;display:grid;gap:10px;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--border);border-radius:8px;background:var(--plot-bg);overflow:hidden;position:relative;outline:none}
+.pane::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:transparent;pointer-events:none;z-index:3}
+.pane.active{border-color:var(--border-strong);box-shadow:inset 0 0 0 1px var(--accent-tint)}
+.pane.active::before{background:var(--accent)}
+.pane.active .pane-head{background:var(--panel-2)}
+.pane:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.pane-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 6px 5px 10px;border-bottom:1px solid var(--border);background:var(--panel);min-width:0}
+.pane-title-wrap{min-width:0;flex:1}
+.pane-title{font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pane-sub{font-size:10px;color:var(--muted);margin-top:1px;display:flex;gap:5px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pane-sub .sep{color:var(--faint)}
+.pane-actions{flex:none;display:flex;align-items:center;gap:2px}
+.pane-actions .btn{height:24px;padding:0 8px;font-size:11px}
+.pane-actions .display-btn svg{width:11px;height:11px}
+.pane-close{width:24px;height:24px}
+.pane-close svg{width:12px;height:12px}
+.pane-canvas-wrap{position:relative;flex:1;min-height:140px;min-width:0;background:var(--plot-bg)}
+.pane canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:default}
+.pane-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 4px 10px;border-top:1px solid var(--border);background:var(--panel);font-size:10px;color:var(--faint);min-width:0;min-height:28px}
+.pane-hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pane-foot-actions{display:flex;align-items:center;gap:6px;flex:none;min-height:20px}
+.pane-foot .seg{padding:1px;border-radius:6px}
+.pane-foot .seg button{padding:1px 6px;font-size:10px}
+.pane-foot .linkbtn{font-size:10px}
+.pane-grid.multi .pane-title{font-size:11.5px}
+.pane-grid.multi .pane-sub{display:none}
+.pane-grid.multi .pane-hint{display:none}
+.pane-grid.multi .pane-foot{justify-content:flex-end}
+.layout-compact .pane-grid{display:flex;flex-direction:column;gap:8px;flex:none}
+.layout-compact .pane{flex:none}
+.layout-compact .pane-canvas-wrap{flex:none;height:300px}
+.linkbtn{background:none;border:0;padding:0;color:var(--muted);font-size:10.5px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:2px}
+.linkbtn:hover{color:var(--text)}
+.seg{display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:7px;background:var(--panel);gap:2px}
+.seg button{border:0;background:transparent;padding:3px 9px;border-radius:5px;font-size:11px;color:var(--muted);cursor:pointer;white-space:nowrap;line-height:1.4}
+.seg button[aria-pressed="true"]{background:var(--panel-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
+.param{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);white-space:nowrap}
+.param input[type=range]{width:62px;height:14px;accent-color:var(--accent);margin:0;padding:0}
+.param output{font-family:var(--font-mono);font-size:10px;color:var(--muted);min-width:2.2em;text-align:right}
+.minisel{height:22px;border-radius:5px;border:1px solid var(--border);background:var(--window);font-size:11px;padding:0 4px;color:var(--text)}
+.minisel:focus{outline:2px solid var(--accent);outline-offset:1px}
+
+/* inspector */
+.insp-sec{padding:0 0 15px;margin-bottom:15px;border-bottom:1px solid var(--border)}
+.insp-sec:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.readout{display:flex;flex-direction:column;gap:5px}
+.readout-hero{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px;padding-bottom:9px;margin-bottom:4px;border-bottom:1px dashed var(--border)}
+.readout-hero .rv{font-family:var(--font-mono);font-size:19px;letter-spacing:-.015em;line-height:1.15;font-variant-numeric:tabular-nums}
+.readout-hero .ru{font-family:var(--font-mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.readout-hero small{flex-basis:100%;font-family:var(--font-ui);font-size:10.5px;color:var(--faint);margin-top:4px}
+.kvrow{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.kvrow .k{color:var(--muted);font-size:11.5px;flex:none}
+.kvrow .v{font-family:var(--font-mono);font-size:11px;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.5}
+.kvrow .v.dim,.kvrow .v.dim *{color:var(--faint)}
+.kv{display:flex;flex-direction:column;gap:5px}
+.warnlist{display:flex;flex-direction:column;gap:6px}
+.warn{display:flex;gap:7px;padding:7px 8px;border-radius:6px;border:1px solid var(--warn-border);background:var(--warn-bg);font-size:11px;line-height:1.5;color:var(--text);overflow-wrap:anywhere}
+.warn svg{flex:none;width:12px;height:12px;margin-top:2px;color:var(--warn)}
+.warn .wcode{display:block;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.04em;color:var(--warn);margin-bottom:1px}
+.nowarn{font-size:11px;color:var(--faint);padding:1px 0}
+.field{width:100%;height:30px;border-radius:6px;border:1px solid var(--border);background:var(--window);color:var(--text);padding:0 8px;font-size:11.5px;display:block}
+.field:focus{outline:2px solid var(--accent);outline-offset:1px}
+.note{font-size:10.5px;color:var(--faint);line-height:1.55;margin:7px 0 9px}
+.note code{font-family:var(--font-mono);font-size:10px;color:var(--muted)}
+
+.pd-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 16px 8px}
+.pd-head h2{margin:0;font-size:14px;font-weight:600;letter-spacing:.005em}
+.pd-sub{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5;overflow-wrap:anywhere}
+.pd-tabs{flex:none;display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--border);overflow-x:auto}
+.pd-tab{flex:none;border:0;background:none;padding:8px 10px;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;border-radius:4px 4px 0 0;font:inherit}
+.pd-tab:hover{color:var(--text);background:var(--hover)}
+.pd-tab[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.pd-body{flex:1;min-height:0;overflow-y:auto;padding:10px 10px 8px}
+.pd-intro{margin:0 4px 6px;font-size:11px;color:var(--muted);line-height:1.6}
+.pd-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:7px;background:none;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.pd-item:hover{background:var(--hover)}
+.pd-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pd-item.tbd .pd-label{color:var(--faint)}
+.pd-item.tbd:hover .pd-label{color:var(--muted)}
+.pd-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.pd-label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;line-height:1.45;font-weight:500}
+.pd-desc{font-size:11px;color:var(--faint);line-height:1.55;overflow-wrap:anywhere}
+.pd-status{flex:none;align-self:center;font-family:var(--font-mono);font-size:10px;color:var(--faint);white-space:nowrap}
+.pd-item:not(.tbd) .pd-status{color:var(--accent)}
+.pd-empty{padding:14px 10px 16px;font-size:11.5px;color:var(--faint);line-height:1.6}
+.pd-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid var(--border);background:var(--panel)}
+.pd-note{font-size:10px;color:var(--faint);line-height:1.5}
+.pd-foot .btn{height:26px;font-size:11.5px}
+.post-dialog{width:min(720px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--border-strong);border-radius:11px;box-shadow:0 26px 80px rgba(0,0,0,.5);overflow:hidden;outline:none}
+#post-scrim{z-index:34;align-items:flex-start;padding:9vh 12px 12px}
+.layout-compact .post-dialog{max-height:88vh}
+.layout-compact .pd-head{padding:12px 12px 6px}
+.layout-compact .pd-tabs{padding:0 6px}
+.layout-compact .pd-body{padding:8px 6px 6px}
+.layout-compact .pd-foot{padding:8px 10px}
+.layout-compact .pd-note{display:none}
+
+/* overlays */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:12vh 12px 12px;z-index:30;overflow-y:auto}
+.dialog{width:min(420px,100%);background:var(--panel);border:1px solid var(--border-strong);border-radius:10px;padding:16px 16px 14px;box-shadow:0 24px 64px rgba(0,0,0,.4)}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.dlg-head h2{margin:0;font-size:14px;font-weight:600}
+.dlg-desc{margin:0 0 12px;font-size:12px;color:var(--muted);line-height:1.6}
+.dlg-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dlg-note{margin:10px 0 0;font-size:10.5px;color:var(--faint);font-family:var(--font-mono);line-height:1.55}
+.dlg-format{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.6}
+.dlg-format code{font-family:var(--font-mono);font-size:10.5px;color:var(--text)}
+.popover{position:absolute;top:52px;right:12px;width:min(320px,calc(100% - 24px));background:var(--panel);border:1px solid var(--border-strong);border-radius:9px;padding:13px 14px 12px;box-shadow:0 18px 48px rgba(0,0,0,.4);z-index:25;max-height:calc(100% - 68px);overflow-y:auto}
+.layout-compact .popover{right:8px}
+.popover h3{margin:0 0 8px;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.popover h3 + *{margin-top:0}
+.popover .kb{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);padding:3px 0}
+kbd{font-family:var(--font-mono);font-size:10px;border:1px solid var(--border-strong);border-radius:4px;padding:1px 5px;color:var(--text);background:var(--window);white-space:nowrap}
+.popover p{margin:8px 0 0;font-size:11px;line-height:1.65;color:var(--muted)}
+.popover p + h3{margin-top:13px}
+.drop-overlay{position:absolute;inset:0;z-index:35;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,.78);backdrop-filter:blur(2px)}
+.window.dragging .drop-overlay{display:flex}
+.drop-card{border:1px dashed var(--accent);background:var(--panel);border-radius:10px;padding:18px 26px;font-size:13px;color:var(--text)}
+.toast{position:absolute;left:50%;bottom:18px;transform:translate(-50%,8px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;background:var(--panel-2);border:1px solid var(--border-strong);border-radius:7px;padding:8px 12px;font-size:11.5px;color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.32);z-index:40;max-width:calc(100% - 24px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+.layout-compact .brand-sub{display:none}
+.layout-compact .topbar{padding:0 8px 0 10px;gap:8px}
+.layout-compact #btn-open span{display:none}
+.layout-compact #btn-open{padding:0 7px}
+.layout-compact #btn-mode{padding:0 8px}
+.layout-compact .brand-name{font-size:12px}
+.layout-compact .topbar-actions{gap:2px}
+.layout-compact .insp-sec .sec-head{padding-top:2px}
+.display-btn{gap:5px;padding:0 9px}
+.display-btn svg{width:12px;height:12px;opacity:.7}
+.display-btn[aria-expanded="true"]{background:var(--panel-2);border-color:var(--border-strong)}
+.postproc-btn{padding:0 9px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn:disabled:hover{background:transparent;border-color:var(--border)}
+.postmenu{position:absolute;z-index:32;background:var(--panel);border:1px solid var(--border-strong);border-radius:9px;box-shadow:0 22px 60px rgba(0,0,0,.42);overflow-y:auto;padding:6px 0 0;text-align:left}
+.pm-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 12px 8px;border-bottom:1px solid var(--border)}
+.pm-title{font-size:10.5px;font-weight:600;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}
+.pm-kind{font-family:var(--font-mono);font-size:10px;color:var(--faint);white-space:nowrap}
+.pm-group{padding:6px 0 7px;border-bottom:1px solid var(--border)}
+.pm-group:last-of-type{border-bottom:0}
+.pm-gtitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 12px 4px;font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--faint)}
+.pm-gmeta{font-family:var(--font-mono);font-size:9.5px;font-weight:400;letter-spacing:.03em;color:var(--faint)}
+.pm-item{display:flex;gap:7px;width:100%;align-items:flex-start;padding:6px 12px;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--text);font:inherit}
+.pm-item:hover{background:var(--hover)}
+.pm-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.pm-ico{flex:none;width:12px;min-height:15px;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:11px;color:var(--accent);margin-top:1px}
+.pm-item.tbd .pm-ico::before{content:"";width:5px;height:5px;border:1px solid var(--faint);border-radius:50%}
+.pm-item.tbd .pm-label{color:var(--faint)}
+.pm-item.tbd:hover .pm-label{color:var(--muted)}
+.pm-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pm-label{font-size:12px;line-height:1.4;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pm-sub{font-size:10px;color:var(--faint);line-height:1.45;font-family:var(--font-mono);overflow-wrap:anywhere}
+.pm-badge{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.06em;border:1px solid currentColor;border-radius:3px;padding:0 3px;color:var(--faint);line-height:1.45}
+.pm-item.active{background:var(--accent-tint)}
+.pm-foot{padding:8px 12px 9px;font-size:10px;color:var(--faint);border-top:1px solid var(--border);position:sticky;bottom:0;background:var(--panel)}
+.props-params{display:flex;flex-direction:column;gap:8px}
+.props-params .param{display:flex;align-items:center;gap:6px;width:100%}
+.props-params .param span{flex:none;width:3em;color:var(--muted);font-size:11px}
+.props-params .param input[type=range]{flex:1;width:auto;min-width:40px}
+.props-params .param output{flex:none;min-width:3.6em;text-align:right}
+.props-params .param select{flex:1}
+#props-body .note{margin:8px 0 0}
+@media (prefers-reduced-motion: reduce){ .btn,.res,.src,.toast {transition:none} }
+
+/* R6 preview additions: v6 shell + figure viewer + postprocessing forms */
+.preview-tag{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.08em;color:var(--warn);border:1px solid var(--warn-border);border-radius:3px;padding:0 4px;line-height:1.5;white-space:nowrap}
+.layout-compact .preview-tag{display:none}
+.layout-compact .window{width:100%;max-width:100%;border-left:0}
+.host-note .hn-kicker{color:var(--warn)}
+.fig-view{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0}
+.fig-area{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--plot-bg);touch-action:none;user-select:none;cursor:grab}
+.fig-area.drag{cursor:grabbing}
+.fig-img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;transform-origin:center center;pointer-events:none;user-select:none;display:block}
+.fig-zoom{position:absolute;right:6px;bottom:6px;font-family:var(--font-mono);font-size:9.5px;line-height:1.5;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:0 4px;pointer-events:none}
+.fig-thumbs{flex:none;display:flex;gap:4px;padding:5px;overflow-x:auto;border-top:1px solid var(--border);background:var(--panel)}
+.fig-thumb{flex:none;width:40px;height:34px;padding:2px;border-radius:4px;border:1px solid var(--border);background:var(--plot-bg);cursor:pointer}
+.fig-thumb:hover{border-color:var(--border-strong)}
+.fig-thumb.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fig-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.fig-controls{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px 6px;border-top:1px solid var(--border);background:var(--panel);min-width:0}
+.fig-btn{height:22px;padding:0 7px;border:1px solid var(--border);border-radius:4px;background:transparent;color:var(--text);font:inherit;font-size:10.5px;cursor:pointer}
+.fig-btn:hover{background:var(--hover);border-color:var(--border-strong)}
+.fig-caption{flex:1 1 90px;min-width:0;font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fig-pct{margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--faint);font-variant-numeric:tabular-nums}
+.fig-grid-view{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0}
+.fig-grid{flex:1;min-height:0;display:grid;gap:6px;padding:6px;grid-auto-rows:minmax(0,1fr);overflow:hidden}
+.fig-cell{min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:3px;border:1px solid var(--border);border-radius:5px;background:var(--panel-2);color:var(--text);font:inherit;cursor:pointer;text-align:left}
+.fig-cell:hover{border-color:var(--border-strong)}
+.fig-cell.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent-tint)}
+.fig-cell-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--plot-bg);border-radius:3px}
+.fig-cell-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.fig-cell-cap{flex:none;font-size:9.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fig-grid-empty{border:1px dashed var(--border);border-radius:5px;min-height:0}
+.fig-grid-foot{flex:none;padding:5px 8px;border-top:1px solid var(--border);background:var(--panel);font-size:10px;color:var(--faint)}
+.pane-notice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center;color:var(--muted);font-size:11.5px;line-height:1.6}
+.pane-notice strong{color:var(--text);font-weight:600;font-size:12px}
+.pane-notice .notice-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+.pane-notice .btn{height:25px;font-size:11px}
+.pane-notice.static strong{color:var(--text)}
+.pd-section-title{margin:12px 8px 4px;font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--faint);text-transform:uppercase}
+.pd-section-title:first-child{margin-top:2px}
+.pd-proc{display:flex;flex-direction:column;gap:6px;border:1px solid var(--border);border-radius:8px;padding:9px 10px;margin:0 0 7px;background:var(--window)}
+.pd-proc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pd-proc-head .pd-label{font-size:12px}
+.pd-ctx{font-size:10px;color:var(--accent);font-family:var(--font-mono);line-height:1.5;overflow-wrap:anywhere}
+.pd-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px 9px}
+.pd-field{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:10px;color:var(--muted)}
+.pd-field .field{height:27px;font-size:11px;width:100%}
+.pd-field input[type=number]{height:27px;border-radius:6px;border:1px solid var(--border);background:var(--window);color:var(--text);padding:0 7px;font-size:11px;font-family:var(--font-mono);width:100%}
+.pd-field input:focus,.pd-field select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.pd-run-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pd-error{font-size:10.5px;color:var(--err);line-height:1.45;min-height:0}
+.pd-unavail{display:flex;flex-direction:column;gap:6px;margin:0 0 6px}
+.pd-unavail-item{border:1px dashed var(--border);border-radius:7px;padding:8px 10px;background:transparent}
+.pd-unavail-item .pd-label{color:var(--muted);font-size:11.5px}
+.pd-unavail-item .pd-desc{margin-top:2px}
+.pd-static-note{padding:10px 8px 14px;font-size:11.5px;color:var(--muted);line-height:1.7}
+.pd-static-note strong{color:var(--text);font-weight:600}
+.pm-static-note{padding:8px 12px 2px;font-size:10.5px;color:var(--muted);line-height:1.6}
+.pm-empty{padding:8px 12px;font-size:11px;color:var(--faint)}
+.pm-item .pm-check{width:13px;flex:none;color:var(--accent);font-family:var(--font-mono);font-size:11px;line-height:1.5}
+.pm-item .pm-check.blank{color:transparent}
+.tree-tools .linkbtn{font-size:10px}
+.panel-name .preview-inline{font-family:var(--font-mono);font-size:9px;letter-spacing:.02em;color:var(--faint);font-weight:400}
+.inspector-body .note code{overflow-wrap:anywhere}
+.inspector-body .sec-meta{white-space:normal;text-align:right}
+.inspector .panel-bar .panel-actions .iconbtn[aria-expanded="true"]{color:var(--accent);background:var(--hover)}
+.stage-count{font-family:var(--font-mono);font-size:10px;color:var(--muted);white-space:nowrap}
+.pane canvas{cursor:crosshair}
+.pane canvas.dragging{cursor:grabbing}
+.pm-item[aria-disabled="true"]{cursor:default}
+.pm-item[aria-disabled="true"]:hover{background:transparent}
+.pm-item[aria-disabled="true"] .pm-ico{color:var(--faint)}
+.pane-title .badge{margin-left:4px;vertical-align:1px}
+.pane-notice code{font-family:var(--font-mono);font-size:10.5px;color:var(--muted)}
+.pd-proc .badge,.pd-status{font-family:var(--font-mono)}
+.pd-status{font-size:9.5px;color:var(--accent);font-weight:400;letter-spacing:.04em;flex:none;white-space:nowrap;margin-top:2px}
+.pd-field input::placeholder{color:var(--faint)}
+.inspector-body .kvrow + .note{margin-top:7px}
+.rail .panel-bar .sec-meta{text-transform:none;letter-spacing:0;font-weight:400}
+@media (max-width: 380px){
+  .topbar{padding:0 8px 0 10px}
+  .preview-tag{display:none}
+  .pane-head{padding-left:8px}
+  .pane-actions .btn{padding:0 6px;font-size:10.5px}
+  .pane-actions .btn.postproc-btn{padding:0 6px}
+}
+.hn-note{font-size:11px !important;line-height:1.7 !important;color:var(--muted)}
+.fig-grid-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 </style>
 </head>
 <body>
-<div id="demo-bar">
-  <strong>R6 UI 预览</strong>
-  <select id="demo-select" aria-label="预览样例"></select>
-  <span id="demo-note">静态合成数据，仅供快捷评审；正式入口是 DSH 右栏「加速器」页签与 /acc/view 独立页</span>
+<div class="shell" id="shell">
+  <aside class="host-note" id="host-note">
+    <div class="host-note-inner">
+      <div class="hn-kicker">DSH · 右侧栏 · R6 预览</div>
+      <h2 class="hn-title">停靠态宽度 320 px</h2>
+      <p>真实宿主中右栏宽度由 DSH 控制，插件需自适应或借用宿主全屏。本页是基于 v6 原型的 R6 静态预览：合成数据，不证明宿主集成；正式入口是插件页签与 /acc/view。</p>
+      <p class="hn-note">先点左侧数据树（或窄栏的结果下拉）选结果 → 子栏标题行选「展示 ▾」或「后处理…」→ 右侧检视器看读数/属性/来源。</p>
+      <p class="hn-mono" id="host-diag">—</p>
+      <button class="btn ghost" id="btn-host-full" type="button">切换到全屏模拟</button>
+    </div>
+  </aside>
+  <div class="window" id="window">
+    <header class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M2.5 12h19"/><path d="M12 3.5c3.1 2.4 3.1 14.1 0 17"/><path d="M12 3.5c-3.1 2.4-3.1 14.1 0 17"/></svg>
+        <span class="brand-name">加速器结果</span>
+        <span class="brand-sub">ACC · Result Viewer</span>
+        <span class="preview-tag">R6 预览</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="iconbtn" id="btn-theme" type="button" title="切换明暗主题 (T)" aria-label="切换明暗主题">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="iconbtn" id="btn-help" type="button" title="如何选数据 / 展示 / 后处理 (?)" aria-label="使用说明" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.4 9.4a2.6 2.6 0 1 1 3.8 2.3c-.9.5-1.2 1-1.2 1.9"/><circle cx="12" cy="16.6" r=".8" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="btn" id="btn-mode" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M15 4.5v15"/></svg>
+          <span id="mode-label">停靠 320px</span>
+        </button>
+      </div>
+    </header>
+    <div class="result-bar" id="result-bar">
+      <label for="result-select">当前结果</label>
+      <select id="result-select" class="field" aria-label="选择当前结果"></select>
+    </div>
+    <div class="layout" id="layout">
+      <aside class="rail" id="rail" aria-label="数据索引">
+        <div class="panel-bar">
+          <span class="panel-name">数据索引</span>
+          <span class="sec-meta">点结果行打开 · 行尾数字=子栏</span>
+        </div>
+        <div class="rail-body" id="rail-body">
+          <div class="tree" id="file-tree" role="tree" aria-label="来源与结果"></div>
+          <div class="note" style="padding:2px 4px 0">数据选择：来源分组下是结果行；点结果行在当前子栏打开，并让它成为当前视图。蓝点表示来源，方形数字表示已在哪些子栏显示。</div>
+        </div>
+      </aside>
+      <main class="stage" id="stage">
+        <div class="stage-bar">
+          <div class="stage-bar-left">
+            <span class="sb-title">画布</span>
+            <span class="stage-count" id="pane-count">1 个子栏</span>
+            <span class="stage-tip">点结果行或画布切换当前视图；右侧检视器跟随当前视图</span>
+          </div>
+          <button class="btn ghost" id="btn-add-pane" type="button" data-open-addpane title="添加对比子栏（最多 4 个）">＋ 添加视图</button>
+        </div>
+        <div class="pane-grid" id="pane-grid"></div>
+      </main>
+      <aside class="inspector" id="inspector" aria-label="检视器">
+        <div class="panel-bar">
+          <span class="panel-name">检视 <span class="sec-meta" id="insp-title">—</span></span>
+          <span class="panel-actions"></span>
+        </div>
+        <div class="inspector-body" id="inspector-body"></div>
+      </aside>
+    </div>
+    <div class="postmenu" id="popmenu" hidden role="menu"></div>
+    <div class="popover" id="help-popover" hidden role="dialog" aria-label="使用说明">
+      <h3>三步使用</h3>
+      <div class="kb"><span>① 选数据</span><span>左树点结果行 / 窄栏用结果下拉</span></div>
+      <div class="kb"><span>② 选展示方式</span><span>子栏「展示 ▾」</span></div>
+      <div class="kb"><span>③ 快捷后处理</span><span>子栏「后处理…」</span></div>
+      <p>「展示」只选择 renderer 和调整绘制参数（参数在右侧「属性」区），不修改结果数据。「后处理」运行 processor，生成带<strong>派生</strong>徽标、来源和版本的新 Result，并自动在当前子栏打开；原结果保留。</p>
+      <h3>服务目录怎么读</h3>
+      <p>菜单只列已安装服务。可用项可直接应用；已安装但缺少匹配输入的项会标出 <code>CAPABILITY_MISMATCH</code> 及原因。没有未安装/规划中（TBD）项目。静态图片只提供图片查看，不提供物理读数或数值处理。</p>
+      <h3>快速试一遍</h3>
+      <p>① 左侧点「Synthetic table」→ 子栏提示尚未选择展示方式。② 点「展示 ▾」选「合成表散点」→ 画布出现散点。③ 再点「后处理…」运行「重命名合成表列」→ 左树出现带「派生」徽标的 <code>c_table</code> 并高亮，原结果仍在，右栏显示派生来源。</p>
+      <h3>快捷键</h3>
+      <div class="kb"><span>选数据</span><span><kbd>1</kbd>–<kbd>9</kbd> 按左树顺序选结果</span></div>
+      <div class="kb"><span>展示</span><span><kbd>D</kbd></span></div>
+      <div class="kb"><span>后处理</span><span><kbd>P</kbd></span></div>
+      <div class="kb"><span>复位视图</span><span><kbd>R</kbd></span></div>
+      <div class="kb"><span>主题 / 停靠</span><span><kbd>T</kbd> / <kbd>M</kbd></span></div>
+      <div class="kb"><span>关闭浮层</span><span><kbd>Esc</kbd></span></div>
+      <p>这是评审用静态预览：全部为合成数据；正式 UI 在 DSH 右栏「加速器」页签和 /acc/view，复用同一套目录/服务语义。</p>
+      <button class="btn ghost" id="help-close" type="button" style="margin-top:8px">关闭</button>
+    </div>
+    <div class="scrim" id="post-scrim" hidden>
+      <div class="post-dialog" id="post-dialog" role="dialog" aria-modal="true" aria-labelledby="post-title" tabindex="-1">
+        <div class="pd-head">
+          <div><h2 id="post-title">后处理</h2><div class="pd-sub" id="post-sub"></div></div>
+          <button class="iconbtn" id="post-x" type="button" aria-label="关闭后处理">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="pd-body" id="post-body"></div>
+        <div class="pd-foot"><span class="pd-note" id="post-note"></span><button class="btn" id="post-close" type="button">关闭</button></div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
 </div>
-<div id="shell"><div id="app"></div></div>
+
 <script>
 (() => {
-  'use strict'
-  const app = document.getElementById('app')
-  const select = document.getElementById('demo-select')
-
-  /* ---------- synthetic images (inline SVG data URLs; no external assets) ---------- */
-  const svg = (kind, bg1, bg2, fg) => {
-    const shapes = {
-      ellipse: '<ellipse cx="320" cy="230" rx="190" ry="140" fill="' + fg + '" stroke="#fff" stroke-width="5"/><ellipse cx="320" cy="230" rx="70" ry="50" fill="#fff"/>',
-      rect: '<rect x="150" y="115" width="340" height="230" fill="' + fg + '" stroke="#fff" stroke-width="5"/><line x1="150" y1="115" x2="490" y2="345" stroke="#111" stroke-width="3"/>',
-      tri: '<polygon points="320,85 500,355 140,355" fill="' + fg + '" stroke="#fff" stroke-width="5"/>',
-      diamond: '<rect x="170" y="120" width="300" height="220" fill="' + fg + '" stroke="#fff" stroke-width="5"/><line x1="170" y1="120" x2="470" y2="340" stroke="#221" stroke-width="3"/><line x1="170" y1="340" x2="470" y2="120" stroke="#221" stroke-width="3"/>',
-      spot: '<ellipse cx="360" cy="270" rx="250" ry="170" fill="' + fg + '" stroke="#fff" stroke-width="6"/><ellipse cx="360" cy="270" rx="85" ry="58" fill="#fff"/>',
-      pairs: '<circle cx="250" cy="180" r="70" fill="' + fg + '" stroke="#fff" stroke-width="5"/><circle cx="400" cy="290" r="95" fill="none" stroke="' + fg + '" stroke-width="12"/>'
-    }[kind] || ''
-    const s = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">'
-      + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + bg1 + '"/><stop offset="1" stop-color="' + bg2 + '"/></linearGradient></defs>'
-      + '<rect width="640" height="460" fill="url(#g)"/>'
-      + shapes
-      + '<text x="22" y="438" fill="#ffffff" opacity=".8" font-family="ui-monospace,monospace" font-size="18">synthetic preview</text></svg>'
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s)
+'use strict'
+/* ============================================================
+   R6 quick preview — built on the v6 review prototype shell.
+   Static synthetic data; not a host integration proof.
+   ============================================================ */
+const $ = (sel, root = document) => root.querySelector(sel)
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel))
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+function fmtSig(v, sig = 4) {
+  if (!Number.isFinite(v)) return '—'
+  if (v === 0) return '0'
+  const a = Math.abs(v)
+  if (a >= 1e5 || a < 1e-3) return v.toExponential(Math.max(0, sig - 1)).replace(/e\+?(-?)0*(\d+)/, (m, sign, d) => 'e' + sign + d)
+  return String(Number(v.toPrecision(sig)))
+}
+function fmtUnit(v, sig = 4) {
+  if (!Number.isFinite(v)) return '—'
+  const a = Math.abs(v)
+  if (a !== 0 && a >= 1e5) {
+    for (const [scale, unit] of [[1e9, 'G'], [1e6, 'M'], [1e3, 'k']]) {
+      if (a >= scale) return { v: fmtSig(v / scale, sig), prefix: unit }
+    }
   }
-
-  const A = svg('rect', '#26205e', '#35368c', '#5fa8ea')
-  const B = svg('tri', '#3d2417', '#5e3525', '#ef8d4c')
-  const C = svg('ellipse', '#123c3b', '#1b4b48', '#5ed4a2')
-  const D = svg('diamond', '#30204e', '#54286f', '#bf58d9')
-  const A1 = svg('rect', '#301d4f', '#47216d', '#ae69e1')
-  const B1 = svg('tri', '#173d55', '#1d5b74', '#58b5d9')
-  const C1 = svg('ellipse', '#4c3310', '#725126', '#edc15d')
-  const D1 = svg('diamond', '#163c25', '#1f5a34', '#66d28d')
-  const spot1 = svg('spot', '#1b356c', '#224d8e', '#e2504b')
-  const spot2 = svg('spot', '#123c3e', '#156451', '#54ce95')
-  const fig = (index, title, url) => ({ index, title, width: 640, height: 460, thumbnailUrl: url, originalUrl: url })
-
-  const DEMO_ITEMS = [
-    {
-      id: 'pub-1-v2', kind: 'figure_group', type: 'figure_group', state: 'ok',
-      title: '电子枪出口 · Run 024', publicationRef: 'acc://publications/pub-1',
-      version: 2, latestVersion: 2, columns: 2, figureCount: 4, isLatest: true,
-      sourceRefs: ['acc://demo/sources/warpx-output/v1'],
-      warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'],
-      figures: [fig(0, 'Panel A', A), fig(1, 'Panel B', B), fig(2, 'Panel C', C), fig(3, 'Panel D', D)],
-    },
-    {
-      id: 'pub-1-v1', kind: 'figure_group', type: 'figure_group', state: 'ok',
-      title: '电子枪出口 · Run 024（初版）', publicationRef: 'acc://publications/pub-1',
-      version: 1, latestVersion: 2, columns: 2, figureCount: 4, isLatest: false,
-      sourceRefs: ['acc://demo/sources/warpx-output/v1'],
-      warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'],
-      figures: [fig(0, 'Panel A', A1), fig(1, 'Panel B', B1), fig(2, 'Panel C', C1), fig(3, 'Panel D', D1)],
-    },
-    {
-      id: 'pub-2-v1', kind: 'image', type: 'image', state: 'ok',
-      title: '出口屏束斑', publicationRef: 'acc://publications/pub-2',
-      version: 1, latestVersion: 1, columns: 1, figureCount: 1, isLatest: true,
-      sourceRefs: ['acc://demo/sources/gpt-output/v1'],
-      warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'],
-      figures: [{ index: 0, title: null, width: 720, height: 540, thumbnailUrl: spot1, originalUrl: spot1 }],
-    },
-    {
-      id: 'pub-3-v1', kind: 'image', type: 'image', state: 'ok',
-      title: '未关联运行的静态图', publicationRef: 'acc://publications/pub-3',
-      version: 1, latestVersion: 1, columns: 1, figureCount: 1, isLatest: true,
-      sourceRefs: [],
-      warnings: ['未关联运行：发布请求没有提供 sourceRefs，本版本未与仿真运行绑定。'],
-      figures: [{ index: 0, title: null, width: 720, height: 540, thumbnailUrl: spot2, originalUrl: spot2 }],
-    },
-    {
-      id: 'r-12', kind: 'native_view', state: 'ok', title: 'Ez slice, y = 1.25e-07 m',
-      preset: 'warpx_field_slice', dataModel: 'grid',
-      renderer: { id: 'plot.heatmap', version: '1.0.0' }, rendererParams: {},
-      sourceRef: 'acc://demo/sources/warpx-output/v1', sourceVersion: 'v1',
-      sourceHash: 'sha256:f25c99e650bb55ff597014db8137d21e5e7ef926a965749f3ebf24403698093e',
-      sourceLabel: 'WarpX field slice (demo plotfile)',
-      readings: { field_min: -24931905393.338554, field_max: 22863399691.55693, cells: 9216, time_s: 4.766437173827514e-16, variables: 'Ex, Ey, Ez' },
-      warnings: ['PLANE_SNAPPED: the requested y = 0 m became the nearest cell centre 1.25e-7 m (cell size 2.5e-7 m).'],
-    },
-    {
-      id: 'res-9', kind: 'result', state: 'ok', title: 'Synthetic table', resultType: 'table',
-      sourceRef: 'acc://demo/sources/warpx-output/v1', sourceVersion: 'v1',
-      sourceLabel: 'WarpX field slice (demo plotfile)',
-      readings: { rows: 2 }, warnings: [], preview: 'unavailable',
-    },
-  ]
-  const byId = (id) => DEMO_ITEMS.find((item) => item.id === id) || null
-  const fmtNumber = (value) => {
-    if (!Number.isFinite(value)) return '—'
-    const abs = Math.abs(value)
-    if (abs !== 0 && (abs >= 1e5 || abs < 1e-3)) return value.toExponential(2).replace('e+', 'e')
-    return String(Number(value.toPrecision(4)))
+  if (a !== 0 && a < 1e-2) {
+    for (const [scale, unit] of [[1e-9, 'n'], [1e-6, 'µ'], [1e-3, 'm']]) {
+      if (a < scale * 1e3) return { v: fmtSig(v / scale, sig), prefix: unit }
+    }
   }
-  const isFigure = (item) => item && (item.kind === 'image' || item.kind === 'figure_group')
-  const defaultVisual = () => ({ subIndex: 0, view: { mode: 'fit', scale: 1, panX: 0, panY: 0 }, singleMode: false })
-  const cloneVisual = (value) => ({ subIndex: value.subIndex, view: { ...value.view }, singleMode: !!value.singleMode })
-  const visualByPub = new Map()
-  let selectedId = 'pub-1-v2'
-  let activePubRef = null
-  let visual = defaultVisual()
-  let wideMode = false
-
-  for (const option of [
-    ['pub-1-v2', '图组 v2（最新版）'],
-    ['pub-1-v1', '图组 v1（历史版本）'],
-    ['pub-2-v1', '单图（已关联来源）'],
-    ['pub-3-v1', '单图（未关联运行）'],
-    ['r-12', '原生视图（读数 / 展示菜单）'],
-    ['res-9', 'Result（无可用预览）'],
-  ]) {
-    const opt = document.createElement('option')
-    opt.value = option[0]; opt.textContent = option[1]
-    select.appendChild(opt)
+  return { v: fmtSig(v, sig), prefix: '' }
+}
+function cloneVisual(v) { return { subIndex: v.subIndex, view: { ...v.view }, singleMode: !!v.singleMode } }
+function defaultVisual() { return { subIndex: 0, view: { mode: 'fit', scale: 1, panX: 0, panY: 0 }, singleMode: false } }
+function hashSeed(str) {
+  let h = 2166136261
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) }
+  return (h >>> 0) || 1
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
-  select.value = selectedId
+}
+function gaussian(rng) {
+  let u = 0; let v = 0
+  while (u === 0) u = rng()
+  while (v === 0) v = rng()
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
+}
 
-  const el = (tag, attrs, ...children) => {
-    const node = document.createElement(tag)
-    if (attrs) {
-      for (const [key, value] of Object.entries(attrs)) {
-        if (value === undefined || value === null || value === false) continue
-        if (key === 'text') node.textContent = value
-        else if (key === 'class') node.className = value
-        else if (key === 'on') for (const [event, handler] of Object.entries(value)) node.addEventListener(event, handler)
-        else if (key === 'style' && typeof value === 'object') Object.assign(node.style, value)
-        else if (key === 'disabled') node.disabled = !!value
-        else if (key === 'selected') node.selected = !!value
-        else if (key.includes('-') || key.startsWith('aria')) node.setAttribute(key, value === true ? '' : String(value))
-        else node[key] = value
+/* ------------------------------ theme / palette ------------------------------ */
+const THEMES = {
+  dark: {
+    bg: '#0b0c0e', window: '#101113', panel: '#131417', panel2: '#181a1e', plot: '#0d0e11',
+    border: '#22242a', borderStrong: '#363a44', text: '#e7e8ea', muted: '#9aa0aa', faint: '#6b717c',
+    accent: '#8aa9ff', accentInk: '#0c1220', accentTint: 'rgba(138,169,255,0.12)',
+    warn: '#d6a85a', warnBg: 'rgba(214,168,90,0.10)', warnBorder: 'rgba(214,168,90,0.28)',
+    ok: '#62a884', err: '#dd6f68', hover: 'rgba(255,255,255,0.045)', sel: 'rgba(138,169,255,0.28)',
+    nodata: 'rgba(255,255,255,0.04)', grid: 'rgba(255,255,255,0.075)', axis: 'rgba(255,255,255,0.24)'
+  },
+  light: {
+    bg: '#e8e8e4', window: '#f6f6f3', panel: '#fdfdfb', panel2: '#f0f0ec', plot: '#fbfbf9',
+    border: '#e1e1db', borderStrong: '#c6c6be', text: '#1c1d1f', muted: '#5d626a', faint: '#8a8f97',
+    accent: '#2e5bcf', accentInk: '#ffffff', accentTint: 'rgba(46,91,207,0.09)',
+    warn: '#8f6212', warnBg: 'rgba(160,110,20,0.08)', warnBorder: 'rgba(160,110,20,0.25)',
+    ok: '#2f7a52', err: '#b23a33', hover: 'rgba(0,0,0,0.04)', sel: 'rgba(46,91,207,0.2)',
+    nodata: 'rgba(0,0,0,0.035)', grid: 'rgba(0,0,0,0.08)', axis: 'rgba(0,0,0,0.34)'
+  }
+}
+const CSSVARS = {
+  bg: '--bg', window: '--window', panel: '--panel', panel2: '--panel-2', plot: '--plot-bg',
+  border: '--border', borderStrong: '--border-strong', text: '--text', muted: '--muted', faint: '--faint',
+  accent: '--accent', accentInk: '--accent-ink', accentTint: '--accent-tint', warn: '--warn', warnBg: '--warn-bg',
+  warnBorder: '--warn-border', ok: '--ok', err: '--err', hover: '--hover', sel: '--sel', nodata: '--nodata'
+}
+function applyThemeVars(theme) {
+  const t = THEMES[theme]
+  const root = document.documentElement.style
+  for (const k in CSSVARS) root.setProperty(CSSVARS[k], t[k])
+  root.setProperty('color-scheme', theme)
+  document.documentElement.dataset.theme = theme
+}
+const CMAP_DIV = [[0, '#173058'], [0.25, '#5b84b8'], [0.5, '#efeae0'], [0.72, '#dc9a70'], [1, '#8f2f22']]
+function hexToRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)] }
+function buildCmap(stops) {
+  const st = stops.map(([t, c]) => ({ t, rgb: hexToRgb(c) }))
+  return (t) => {
+    t = clamp(t, 0, 1)
+    for (let i = 0; i < st.length - 1; i++) {
+      if (t <= st[i + 1].t) {
+        const f = (t - st[i].t) / (st[i + 1].t - st[i].t)
+        const a = st[i].rgb; const b = st[i + 1].rgb
+        return [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f), Math.round(a[2] + (b[2] - a[2]) * f)]
       }
     }
-    const append = (parent, child) => {
-      if (child === null || child === undefined || child === false) return
-      if (Array.isArray(child)) { for (const c of child) append(parent, c); return }
-      if (child instanceof Node) parent.appendChild(child)
-      else parent.appendChild(document.createTextNode(String(child)))
-    }
-    append(node, children.length === 1 ? children[0] : children)
-    return node
+    return st[st.length - 1].rgb.slice()
   }
-  const button = (text, attrs, onClick) => el('button', { type: 'button', class: 'acc-btn', text, ...(attrs || {}), ...(onClick ? { on: { click: onClick } } : {}) })
+}
+const cmapDiv = buildCmap(CMAP_DIV)
 
-  const selectItem = (id) => {
-    const item = byId(id)
-    if (!item) return
-    if (isFigure(item)) {
-      if (activePubRef !== item.publicationRef) {
-        activePubRef = item.publicationRef
-        visual = cloneVisual(visualByPub.get(item.publicationRef) || defaultVisual())
-        visual.subIndex = Math.max(0, Math.min(visual.subIndex, Math.max(0, item.figureCount - 1)))
-      }
-    } else {
-      activePubRef = null
+/* ------------------------------ synthetic images ------------------------------ */
+const svgUrl = (inner) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(inner)
+function art(shape, bg1, bg2, fg) {
+  const shapeSvg = {
+    rect: `<rect x="150" y="115" width="340" height="230" fill="${fg}" stroke="#fff" stroke-width="5"/><line x1="150" y1="115" x2="490" y2="345" stroke="#111" stroke-width="3"/>`,
+    tri: `<polygon points="320,85 500,355 140,355" fill="${fg}" stroke="#fff" stroke-width="5"/>`,
+    ellipse: `<ellipse cx="320" cy="230" rx="190" ry="140" fill="${fg}" stroke="#fff" stroke-width="5"/><ellipse cx="320" cy="230" rx="70" ry="50" fill="#fff"/>`,
+    diamond: `<rect x="170" y="120" width="300" height="220" fill="${fg}" stroke="#fff" stroke-width="5"/><line x1="170" y1="120" x2="470" y2="340" stroke="#221" stroke-width="3"/><line x1="170" y1="340" x2="470" y2="120" stroke="#221" stroke-width="3"/>`,
+    spot: `<ellipse cx="360" cy="270" rx="250" ry="170" fill="${fg}" stroke="#fff" stroke-width="6"/><ellipse cx="360" cy="270" rx="85" ry="58" fill="#fff"/>`
+  }[shape] || ''
+  return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></linearGradient></defs><rect width="640" height="460" fill="url(#g)"/>${shapeSvg}<text x="22" y="438" fill="#ffffff" opacity=".8" font-family="ui-monospace,monospace" font-size="18">synthetic preview</text></svg>`)
+}
+const ART = {
+  A: art('rect', '#26205e', '#35368c', '#5fa8ea'), B: art('tri', '#3d2417', '#5e3525', '#ef8d4c'),
+  C: art('ellipse', '#123c3b', '#1b4b48', '#5ed4a2'), D: art('diamond', '#30204e', '#54286f', '#bf58d9'),
+  A1: art('rect', '#301d4f', '#47216d', '#ae69e1'), B1: art('tri', '#173d55', '#1d5b74', '#58b5d9'),
+  C1: art('ellipse', '#4c3310', '#725126', '#edc15d'), D1: art('diamond', '#163c25', '#1f5a34', '#66d28d'),
+  spotBlue: art('spot', '#1b356c', '#224d8e', '#e2504b'), spotGreen: art('spot', '#123c3e', '#156451', '#54ce95')
+}
+function figureArt(index, title, url) { return { index, title, width: 640, height: 460, thumbnailUrl: url, originalUrl: url } }
+
+/* ------------------------------ service catalog (installed only) ------------------------------ */
+const RENDERERS = [
+  { id: 'plot.heatmap', version: '1.0.0', title: '场切片热力图', accepts: ['grid'], provider: '', desc: '把网格场绘制为带坐标轴、色标与悬停读数的热力图；无参数。', params: [] },
+  { id: 'plot.scatter', version: '1.0.0', title: '散点图', accepts: ['points'], provider: '', desc: '等比例散点图；点径来自 renderer service schema。', params: [{ key: 'pointSize', label: '点径', type: 'range', min: 1, max: 12, step: 0.5, default: 2, unit: 'px' }] },
+  { id: 'test.table.scatter', version: '1.0.0', title: '合成表散点', accepts: ['table'], provider: 'test.provider', desc: '测试提供方 renderer：把合成表前两列绘成散点，复用散点绘制；服务目录里与内置 renderer 同级。', params: [{ key: 'pointSize', label: '点径', type: 'range', min: 1, max: 12, step: 0.5, default: 3, unit: 'px' }] }
+]
+const PROCESSORS = [
+  { id: 'field.slice', version: '1.0.0', title: '场切片', accepts: ['field.grid'], provider: '', desc: '从 WarpX plotfile 的常值坐标面取场分量，返回二维网格结果。', fields: [
+    { key: 'field', label: '场分量', type: 'text', default: 'Ez', pattern: /^[A-Za-z][A-Za-z0-9_]{0,31}$/, placeholder: 'Ez', hint: '如 Ez / Ex' },
+    { key: 'plane', label: '切面', type: 'select', default: 'y', options: [['y', 'y 平面（xz 面）'], ['x', 'x 平面（yz 面）'], ['z', 'z 平面（xy 面）'], ['xz', 'xz 面（= y 轴）'], ['yz', 'yz 面（= x 轴）'], ['xy', 'xy 面（= z 轴）']] },
+    { key: 'positionValue', label: '位置', type: 'number', default: 0, step: 'any' },
+    { key: 'positionUnit', label: '单位', type: 'select', default: 'm', options: [['m', 'm'], ['mm', 'mm'], ['um', 'µm']] }
+  ] },
+  { id: 'screen.xy', version: '1.0.0', title: '屏截面束斑', accepts: ['screen.records'], provider: '', desc: '用 screen 组读取穿屏记录，返回 x–y 点集结果；不猜测未声明单位。', fields: [
+    { key: 'screenRef', label: '屏地址', type: 'select', default: '', options: [['', '默认屏（screen-01）'], ['screen-01', 'screen-01']] }
+  ] },
+  { id: 'test.rename-columns', version: '1.0.0', title: '重命名合成表列', accepts: ['table'], provider: 'test.provider', desc: '测试提供方 processor：仅重命名合成表列，不新增物理算法；默认 renderer 为 test.table.scatter。', fields: [
+    { key: 'prefix', label: '列前缀', type: 'text', default: 'c_', pattern: /^[a-z_]{1,8}$/, placeholder: 'c_', hint: '1–8 个小写字母/下划线' }
+  ] }
+]
+const rendererById = (id) => RENDERERS.find((r) => r.id === id)
+const processorById = (id) => PROCESSORS.find((p) => p.id === id)
+
+/* ------------------------------ sources & results ------------------------------ */
+const sources = [
+  { id: 'src-warpx', name: '合成场源 · 类 WarpX plotfile', meta: '3D 场 · 96×96 cells · v1', capability: 'field.grid', ref: 'acc://demo/sources/warpx-output/v1', resultIds: ['r-1'] },
+  { id: 'src-gpt', name: '合成屏源 · 类 GPT GDF', meta: 'screen 组 · 5000 点 · v1', capability: 'screen.records', ref: 'acc://demo/sources/gpt-output/v1', resultIds: ['r-2'] },
+  { id: 'src-pub', name: '已发布成果 · PNG', meta: '宿主受控存储 · 4 个结果', capability: null, ref: null, resultIds: ['pub-1-v2', 'pub-1-v1', 'pub-2-v1', 'pub-3-v1'] },
+  { id: 'src-table', name: '合成表 · 测试提供方', meta: 'test.provider · 2 列 × 12 行 · v1', capability: 'table', ref: 'acc://demo/sources/table/v1', resultIds: ['res-9'] }
+]
+const results = new Map()
+function putResult(def) { results.set(def.id, def); return def }
+
+function ensureGridData(result) {
+  if (result._grid) return result._grid
+  const n = 96
+  const vals = new Float64Array(n * n)
+  let min = Infinity; let max = -Infinity
+  const seed = hashSeed(result.seedKey || result.id)
+  const phase = ((seed % 1000) / 1000) * Math.PI * 2
+  for (let iz = 0; iz < n; iz++) {
+    const z = ((iz + 0.5) / n) * 24 - 12
+    for (let ix = 0; ix < n; ix++) {
+      const x = ((ix + 0.5) / n) * 24 - 12
+      let v = 1.8 * Math.sin(x * 0.42 + phase + z * 0.17) * Math.cos(z * 0.36 - phase * 0.5)
+      v += 0.9 * Math.sin((x + z) * 0.55 + phase * 0.7)
+      v += 0.35 * Math.cos(x * 0.9 - z * 0.7 + phase * 1.3)
+      v *= 1e10
+      vals[iz * n + ix] = v
+      if (v < min) min = v
+      if (v > max) max = v
     }
-    selectedId = id
-    select.value = id
-    render()
   }
-  const saveVisual = () => { if (activePubRef) visualByPub.set(activePubRef, cloneVisual(visual)) }
-
-  const sourceLine = (item) => {
-    if (isFigure(item)) {
-      const refs = Array.isArray(item.sourceRefs) ? item.sourceRefs : []
-      return refs.length ? '来源: ' + refs.join(', ') : '未关联运行'
+  result._grid = { n, vals, min, max, extent: [-12, 12], axes: result.axes || ['x', 'z'] }
+  return result._grid
+}
+function ensureGridRaster(result) {
+  if (result._raster) return result._raster
+  const g = ensureGridData(result)
+  const off = document.createElement('canvas')
+  off.width = g.n; off.height = g.n
+  const octx = off.getContext('2d')
+  const img = octx.createImageData(g.n, g.n)
+  const lo = g.min; const hi = g.max
+  for (let iz = 0; iz < g.n; iz++) {
+    for (let ix = 0; ix < g.n; ix++) {
+      const v = g.vals[iz * g.n + ix]
+      let t
+      if (lo < 0 && hi > 0) t = v < 0 ? 0.5 + 0.5 * (v / lo) : 0.5 + 0.5 * (v / hi)
+      else t = (v - lo) / Math.max(1e-30, hi - lo)
+      const rgb = cmapDiv(t)
+      const idx = ((g.n - 1 - iz) * g.n + ix) * 4
+      img.data[idx] = rgb[0]; img.data[idx + 1] = rgb[1]; img.data[idx + 2] = rgb[2]; img.data[idx + 3] = 255
     }
-    const parts = []
-    if (item.sourceLabel) parts.push(item.sourceLabel)
-    if (item.sourceVersion) parts.push(item.sourceVersion)
-    return parts.length ? '来源: ' + parts.join(' · ') : '未关联运行'
   }
-  const kindText = (item) => ({ native_view: '原生视图', image: '图片', figure_group: '图组', result: '结果' }[item.kind] || '结果')
-  const stateText = (item) => item.kind === 'result' ? '无预览' : ({ ok: '就绪', accepted: '渲染中', failed: '失败', unavailable: '不可用' }[item.state] || item.state)
-  const stateClass = (item) => item.kind === 'result' ? 'info' : item.state === 'ok' ? 'ok' : item.state === 'failed' ? 'fail' : 'wait'
-
-  /* ---------- figure stage (single image / group grid / thumbnails) ---------- */
-  let imageCtx = null
-  const buildFigureStage = (item) => {
-    const figures = item.figures || []
-    const safeIndex = Math.max(0, Math.min(visual.subIndex, figures.length - 1))
-    const gridMode = item.kind === 'figure_group' && wideMode && !visual.singleMode
-    if (gridMode) {
-      const columns = Math.max(1, Math.min(4, Number(item.columns) || 2))
-      const empties = (columns - (figures.length % columns)) % columns
-      const grid = el('div', { class: 'acc-grid', style: { gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' } },
-        figures.map((figure, index) => el('button', {
-          type: 'button', class: 'acc-grid-cell' + (index === safeIndex ? ' active' : ''),
-          'data-acc-grid-cell': String(index), 'data-acc-grid-active': index === safeIndex ? 'true' : 'false',
-          title: figure.title || ('第 ' + (index + 1) + ' 张'),
-          on: { click: () => {
-            if (index !== safeIndex) visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }
-            visual.subIndex = index; visual.singleMode = true; saveVisual(); render()
-          } },
-        },
-        el('span', { class: 'acc-grid-img-wrap' }, el('img', { src: figure.thumbnailUrl, alt: figure.title || '', draggable: false })),
-        el('span', { class: 'acc-grid-caption', text: (index + 1) + ' / ' + figures.length + (figure.title ? ' · ' + figure.title : '') }))),
-        Array.from({ length: empties }, () => el('div', { class: 'acc-grid-empty', 'aria-hidden': 'true' })))
-      return el('div', { class: 'acc-stage-body', 'data-acc-group-grid': '', 'data-acc-columns': String(columns) },
-        el('div', { class: 'acc-grid-shell' }, grid,
-          el('div', { class: 'acc-grid-foot', text: '点击任意子图放大；返回图组保留当前选中位置。' })))
-    }
-
-    const figure = figures[safeIndex]
-    const naturalW = Number(figure.width) || 640
-    const naturalH = Number(figure.height) || 460
-    const area = el('div', { class: 'acc-image-area', 'data-acc-image-area': '' })
-    const img = el('img', { class: 'acc-image', 'data-acc-image': '', alt: figure.title || '', draggable: false, src: figure.originalUrl, style: { width: naturalW + 'px', height: naturalH + 'px' } })
-    const badge = el('span', { class: 'acc-zoom-badge', text: '100%' })
-    area.append(img, badge)
-    imageCtx = { area, img, badge, naturalW, naturalH, pctEl: null, box: { w: 0, h: 0 } }
-    const baseScale = () => {
-      const ctx = imageCtx
-      return Math.min((ctx.box.w || 1) / ctx.naturalW, (ctx.box.h || 1) / ctx.naturalH)
-    }
-    const shownScale = () => visual.view.mode === 'fit' ? baseScale() : visual.view.scale
-    const applyTransform = () => {
-      const s = shownScale()
-      img.style.transform = 'translate(calc(-50% + ' + visual.view.panX + 'px), calc(-50% + ' + visual.view.panY + 'px)) scale(' + s + ')'
-      const pct = Math.round(s * 100) + '%'
-      badge.textContent = pct
-      if (imageCtx && imageCtx.pctEl) imageCtx.pctEl.textContent = pct
-      saveVisual()
-    }
-    const setView = (next) => { visual.view = { ...next }; if (imageCtx) applyTransform() }
-    const measure = () => {
-      if (!imageCtx || !document.body.contains(area)) return
-      imageCtx.box = { w: area.clientWidth, h: area.clientHeight }
-      applyTransform()
-    }
-    imageCtx.measure = measure
-    const zoomTo = (nextScale, anchorX = 0, anchorY = 0) => {
-      const current = shownScale()
-      if (!(current > 0)) return
-      const base = baseScale()
-      const clamped = Math.max(Math.max(base * 0.1, 0.01), Math.min(Math.max(base * 32, 20), nextScale))
-      const ratio = clamped / current
-      setView({ mode: 'manual', scale: clamped, panX: visual.view.panX * ratio + anchorX * (1 - ratio), panY: visual.view.panY * ratio + anchorY * (1 - ratio) })
-    }
-    area.addEventListener('wheel', (event) => {
-      event.preventDefault()
-      const current = shownScale()
-      if (!(current > 0)) return
-      const rect = area.getBoundingClientRect()
-      const px = event.clientX - rect.left - rect.width / 2
-      const py = event.clientY - rect.top - rect.height / 2
-      zoomTo(current * Math.exp(-event.deltaY * 0.0015), px, py)
-    }, { passive: false })
-    let drag = null
-    area.addEventListener('pointerdown', (event) => {
-      if (event.button !== undefined && event.button !== 0) return
-      drag = { x: event.clientX, y: event.clientY, panX: visual.view.panX, panY: visual.view.panY, scale: shownScale() }
-      area.classList.add('dragging')
-      try { area.setPointerCapture(event.pointerId) } catch { /* optional */ }
-    })
-    area.addEventListener('pointermove', (event) => {
-      if (!drag) return
-      setView({ mode: 'manual', scale: drag.scale, panX: drag.panX + (event.clientX - drag.x), panY: drag.panY + (event.clientY - drag.y) })
-    })
-    const endDrag = () => { drag = null; area.classList.remove('dragging') }
-    area.addEventListener('pointerup', endDrag)
-    area.addEventListener('pointercancel', endDrag)
-    area.addEventListener('dblclick', () => setView({ mode: 'fit', scale: 1, panX: 0, panY: 0 }))
-
-    const pctEl = el('span', { class: 'acc-pct', 'data-acc-pct': '', text: Math.round(shownScale() * 100) + '%' })
-    imageCtx.pctEl = pctEl
-    const controls = el('div', { class: 'acc-controls', 'data-acc-image-controls': '' })
-    if (item.kind === 'figure_group' && wideMode && visual.singleMode) {
-      controls.appendChild(button('返回图组', { 'data-acc-back-to-group': '' }, () => { visual.singleMode = false; saveVisual(); render() }))
-    }
-    controls.appendChild(button('−', { title: '缩小', 'data-acc-zoom-out': '' }, () => zoomTo(shownScale() / 1.25)))
-    controls.appendChild(button('适应窗口', { 'data-acc-fit': '' }, () => setView({ mode: 'fit', scale: 1, panX: 0, panY: 0 })))
-    controls.appendChild(button('原始像素', { 'data-acc-original': '' }, () => setView({ mode: 'manual', scale: 1, panX: 0, panY: 0 })))
-    controls.appendChild(button('+', { title: '放大', 'data-acc-zoom-in': '' }, () => zoomTo(shownScale() * 1.25)))
-    const captionText = figures.length > 1
-      ? '组内 ' + (safeIndex + 1) + ' / ' + figures.length + (figure.title ? ' · ' + figure.title : '')
-      : (figure.title || '')
-    controls.append(el('span', { class: 'acc-caption', text: captionText }), pctEl)
-
-    let thumbs = null
-    if (figures.length > 1) {
-      thumbs = el('div', { class: 'acc-thumbs', 'data-acc-thumbs': '' }, figures.map((f, index) => el('button', {
-        type: 'button', class: 'acc-thumb' + (index === safeIndex ? ' active' : ''),
-        title: f.title || ('第 ' + (index + 1) + ' 张'),
-        'data-acc-group-thumb': String(index), 'aria-pressed': index === safeIndex ? 'true' : 'false',
-        on: { click: () => {
-          if (index !== safeIndex) { visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }; zoomToFitAfter = true }
-          visual.subIndex = index; saveVisual(); render()
-        } },
-      }, el('img', { src: f.thumbnailUrl, alt: '', draggable: false }))))
-    }
-    const node = el('div', { class: 'acc-viewer', 'data-acc-figure-stage': '' }, area, thumbs, controls)
-    requestAnimationFrame(measure)
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => measure()).observe(area)
-    return el('div', { class: 'acc-stage-body' }, node)
+  octx.putImageData(img, 0, 0)
+  result._raster = off
+  return off
+}
+function ensurePointsData(result) {
+  if (result._points) return result._points
+  const total = 5000
+  const pts = new Float32Array(total * 2)
+  const rng = mulberry32(hashSeed(result.seedKey || result.id))
+  let xmin = Infinity; let xmax = -Infinity; let ymin = Infinity; let ymax = -Infinity
+  for (let i = 0; i < total; i++) {
+    const x = gaussian(rng) * 420
+    const y = gaussian(rng) * 420
+    pts[i * 2] = x; pts[i * 2 + 1] = y
+    if (x < xmin) xmin = x
+    if (x > xmax) xmax = x
+    if (y < ymin) ymin = y
+    if (y > ymax) ymax = y
   }
-  let zoomToFitAfter = false
+  const half = Math.max(Math.abs(xmin), Math.abs(xmax), Math.abs(ymin), Math.abs(ymax)) * 1.12
+  result._points = { pts, total, valid: total, excluded: 0, xmin, xmax, ymin, ymax, half, screen_z_m: result.screen_z_m ?? 0.5 }
+  return result._points
+}
+function readingsForGrid(result) {
+  const g = ensureGridData(result)
+  return { field_min: g.min, field_max: g.max, cells: g.n * g.n, samples: `${g.n}×${g.n} 合成场`, time_s: result.time_s ?? 4.766e-16 }
+}
+function readingsForPoints(result) {
+  const p = ensurePointsData(result)
+  return { valid_records: p.valid, excluded_records: p.excluded, screen_z_m: p.screen_z_m, x_min_um: p.xmin, x_max_um: p.xmax, y_min_um: p.ymin, y_max_um: p.ymax }
+}
+function readingsForTable(result) { return { rows: result.data.rows.length, columns: result.data.columns.join(', ') } }
+function seedGridResult(def) { const r = putResult(def); ensureGridData(r); r.readings = readingsForGrid(r); return r }
+function seedPointsResult(def) { const r = putResult(def); ensurePointsData(r); r.readings = readingsForPoints(r); return r }
 
-  /* ---------- synthetic native canvas ---------- */
-  const buildNativeStage = (item) => {
-    const wrap = el('div', { class: 'acc-native-wrap' })
-    const canvas = el('canvas', { 'data-acc-canvas': '' })
-    wrap.appendChild(canvas)
-    const hint = el('span', { class: 'acc-hint', 'data-acc-cursor': '', text: '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数（预览画布）' })
-    const node = el('div', { class: 'acc-stage-body' }, el('div', { class: 'acc-viewer' }, wrap,
-      el('div', { class: 'acc-controls' }, button('复位', {}, () => draw()), hint)))
-    let grid = null
-    let geometry = null
-    const valueAt = (ix, iy) => {
-      const x = ix / 63 * Math.PI * 2
-      const y = iy / 63 * Math.PI * 2
-      return Math.sin(x * 2.2) * Math.cos(y * 1.8) + 0.45 * Math.sin((x + y) * 3.1)
-    }
-    const draw = () => {
-      const rect = wrap.getBoundingClientRect()
-      const w = Math.max(60, rect.width)
-      const h = Math.max(80, rect.height)
-      const dpr = window.devicePixelRatio || 1
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = '#f7f8fa'; ctx.fillRect(0, 0, w, h)
-      const narrow = w < 420
-      const pad = narrow ? { l: 46, r: 10, t: 10, b: 78 } : { l: 62, r: 16, t: 14, b: 84 }
-      const boxW = Math.max(30, w - pad.l - pad.r)
-      const boxH = Math.max(30, h - pad.t - pad.b)
-      const pxW = Math.max(1, Math.round(boxW * dpr)); const pxH = Math.max(1, Math.round(boxH * dpr))
-      const off = document.createElement('canvas'); off.width = pxW; off.height = pxH
-      const octx = off.getContext('2d'); const img = octx.createImageData(pxW, pxH)
-      const color = (t) => {
-        const c = Math.max(-1, Math.min(1, t))
-        if (c >= 0) return [255, Math.round(255 - 135 * c), Math.round(255 - 200 * c)]
-        const a = -c; return [Math.round(255 - 200 * a), Math.round(255 - 135 * a), 255]
-      }
-      for (let py = 0; py < pxH; py += 1) {
-        for (let px = 0; px < pxW; px += 1) {
-          const ix = Math.min(63, Math.max(0, Math.floor(px / pxW * 64)))
-          const iy = Math.min(63, Math.max(0, Math.floor(py / pxH * 64)))
-          const rgb = color(valueAt(ix, iy))
-          const idx = (py * pxW + px) * 4
-          img.data[idx] = rgb[0]; img.data[idx + 1] = rgb[1]; img.data[idx + 2] = rgb[2]; img.data[idx + 3] = 255
-        }
-      }
-      octx.putImageData(img, 0, 0)
-      ctx.drawImage(off, pad.l, pad.t, boxW, boxH)
-      geometry = { pad, boxW, boxH }
-      ctx.strokeStyle = '#d6dae1'; ctx.lineWidth = 1
-      ctx.strokeRect(pad.l + 0.5, pad.t + 0.5, boxW - 1, boxH - 1)
-      ctx.fillStyle = '#6b7280'; ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'
-      ctx.textAlign = 'center'; ctx.textBaseline = 'top'
-      for (const u of [0, 0.5, 1]) {
-        const tx = pad.l + u * boxW
-        ctx.beginPath(); ctx.moveTo(tx + 0.5, pad.t + boxH); ctx.lineTo(tx + 0.5, pad.t + boxH + 4); ctx.stroke()
-        ctx.fillText(((u * 24) - 12).toFixed(0), tx, pad.t + boxH + 7)
-      }
-      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
-      for (const u of [0, 0.5, 1]) {
-        const ty = pad.t + boxH - u * boxH
-        ctx.beginPath(); ctx.moveTo(pad.l - 4, ty + 0.5); ctx.lineTo(pad.l, ty + 0.5); ctx.stroke()
-        ctx.fillText(((u * 24) - 12).toFixed(0), pad.l - 7, ty)
-      }
-      ctx.textAlign = 'center'; ctx.textBaseline = 'top'
-      ctx.fillText('x [µm]', pad.l + boxW / 2, pad.t + boxH + 22)
-      ctx.save(); ctx.translate(Math.max(10, pad.l - 34), pad.t + boxH / 2); ctx.rotate(-Math.PI / 2)
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('z [µm]', 0, 0); ctx.restore()
-      // colour bar under axes
-      const barX = Math.max(pad.l, pad.l) + (narrow ? 56 : 66)
-      const barY = Math.min(pad.t + boxH + 44, h - 24)
-      const barW = Math.max(60, Math.min(narrow ? 118 : 190, w - barX - 18))
-      for (let i = 0; i < barW; i += 1) {
-        const rgb = color(-1 + 2 * i / Math.max(1, barW - 1))
-        ctx.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')'
-        ctx.fillRect(barX + i, barY, 1, 8)
-      }
-      ctx.strokeStyle = '#d6dae1'; ctx.strokeRect(barX + 0.5, barY + 0.5, barW - 1, 7)
-      ctx.fillStyle = '#6b7280'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
-      ctx.font = '11px ui-sans-serif, system-ui, sans-serif'
-      ctx.fillText('Ez [V/m]', barX - 8, barY + 4)
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '9.5px ui-monospace, SFMono-Regular, Menlo, monospace'
-      ctx.fillText('-2.49e10', barX, barY + 12)
-      ctx.textAlign = 'right'; ctx.fillText('2.29e10', barX + barW, barY + 12)
-    }
-    canvas.addEventListener('mousemove', (event) => {
-      if (!geometry) return
-      const rect = canvas.getBoundingClientRect()
-      const mx = event.clientX - rect.left; const my = event.clientY - rect.top
-      const { pad, boxW, boxH } = geometry
-      if (mx < pad.l || mx > pad.l + boxW || my < pad.t || my > pad.t + boxH) {
-        hint.textContent = '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数（预览画布）'; return
-      }
-      const x = (mx - pad.l) / boxW * 24 - 12
-      const z = (1 - (my - pad.t) / boxH) * 24 - 12
-      const v = (Math.sin((x + 12) / 24 * Math.PI * 4.4) * Math.cos((z + 12) / 24 * Math.PI * 3.6) + 0.45 * Math.sin((((x + 12) / 24 * Math.PI * 2) + ((z + 12) / 24 * Math.PI * 2)) * 3.1)) * 2.4e10
-      hint.textContent = 'x ≈ ' + x.toFixed(3) + ' µm · z ≈ ' + z.toFixed(3) + ' µm · Ez = ' + v.toPrecision(4) + ' V/m'
-    })
-    node._redraw = draw
-    requestAnimationFrame(draw)
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => draw()).observe(wrap)
-    return node
+seedGridResult({
+  id: 'r-1', kind: 'native_view', type: 'grid', state: 'ok', title: 'Ez slice, y = 1.25e-07 m',
+  sourceId: 'src-warpx', sourceRef: 'acc://demo/sources/warpx-output/v1', sourceLabel: 'WarpX field slice (demo plotfile)', sourceVersion: 'v1',
+  sourceHash: 'sha256:f25c99e650bb55ff597014db8137d21e5e7ef926a965749f3ebf24403698093e',
+  field: 'Ez', plane: 'y', axes: ['x', 'z'], seedKey: 'warpx-base',
+  display: { renderer: { id: 'plot.heatmap', version: '1.0.0' }, params: {} },
+  warnings: ['PLANE_SNAPPED: the requested y = 0 m became the nearest cell centre 1.25e-7 m (cell size 2.5e-7 m).'],
+  derivedFrom: null
+})
+seedPointsResult({
+  id: 'r-2', kind: 'native_view', type: 'points', state: 'ok', title: 'Screen spot at z = 0.5 m',
+  sourceId: 'src-gpt', sourceRef: 'acc://demo/sources/gpt-output/v1', sourceLabel: 'GPT screen spot (demo GDF)', sourceVersion: 'v1',
+  sourceHash: 'sha256:a1734a4ecf60b3875b7f15026f64e1b43932f220e9a97f9119141dd9e11f9d52',
+  axes: ['x', 'y'], screen_z_m: 0.5, seedKey: 'gpt-screen',
+  display: { renderer: { id: 'plot.scatter', version: '1.0.0' }, params: { pointSize: 2 } },
+  warnings: [],
+  derivedFrom: null
+})
+const groupPubRef = 'acc://publications/pub-1'
+const v2figs = [figureArt(0, 'Panel A', ART.A), figureArt(1, 'Panel B', ART.B), figureArt(2, 'Panel C', ART.C), figureArt(3, 'Panel D', ART.D)]
+const v1figs = [figureArt(0, 'Panel A', ART.A1), figureArt(1, 'Panel B', ART.B1), figureArt(2, 'Panel C', ART.C1), figureArt(3, 'Panel D', ART.D1)]
+putResult({
+  id: 'pub-1-v2', kind: 'figure_group', type: 'figure_group', state: 'ok', title: '电子枪出口 · Run 024',
+  publicationRef: groupPubRef, version: 2, latestVersion: 2, isLatest: true, columns: 2, figures: v2figs,
+  sourceId: 'src-pub', sourceRefs: ['acc://demo/sources/warpx-output/v1'],
+  warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'], display: null, derivedFrom: null
+})
+putResult({
+  id: 'pub-1-v1', kind: 'figure_group', type: 'figure_group', state: 'ok', title: '电子枪出口 · Run 024（初版）',
+  publicationRef: groupPubRef, version: 1, latestVersion: 2, isLatest: false, columns: 2, figures: v1figs,
+  sourceId: 'src-pub', sourceRefs: ['acc://demo/sources/warpx-output/v1'],
+  warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'], display: null, derivedFrom: null
+})
+putResult({
+  id: 'pub-2-v1', kind: 'image', type: 'image', state: 'ok', title: '出口屏束斑',
+  publicationRef: 'acc://publications/pub-2', version: 1, latestVersion: 1, isLatest: true, columns: 1,
+  figures: [{ index: 0, title: null, width: 720, height: 540, thumbnailUrl: ART.spotBlue, originalUrl: ART.spotBlue }],
+  sourceId: 'src-pub', sourceRefs: ['acc://demo/sources/gpt-output/v1'],
+  warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'], display: null, derivedFrom: null
+})
+putResult({
+  id: 'pub-3-v1', kind: 'image', type: 'image', state: 'ok', title: '未关联运行的静态图',
+  publicationRef: 'acc://publications/pub-3', version: 1, latestVersion: 1, isLatest: true, columns: 1,
+  figures: [{ index: 0, title: null, width: 720, height: 540, thumbnailUrl: ART.spotGreen, originalUrl: ART.spotGreen }],
+  sourceId: 'src-pub', sourceRefs: [],
+  warnings: ['未关联运行：发布请求没有提供 sourceRefs，本版本未与仿真运行绑定。'], display: null, derivedFrom: null
+})
+const tableRows = Array.from({ length: 12 }, (_, i) => [Number((i - 5.5).toFixed(2)), Number((Math.sin(i * 0.72) * 3 + (i - 5.5) * 0.45 + (i % 3 - 1) * 0.35).toFixed(3))])
+putResult({
+  id: 'res-9', kind: 'result', type: 'table', state: 'ok', title: 'Synthetic table',
+  sourceId: 'src-table', sourceRef: 'acc://demo/sources/table/v1', sourceLabel: '合成表（test.provider）', sourceVersion: 'v1',
+  sourceHash: 'sha256:8d4c2d1e6a4c7b0e5f31d2c9a7b6e8f0a1c3d5e7f9b2c4d6e8f0a1c3d5e7f9b2',
+  data: { columns: ['x', 'y'], rows: tableRows }, readings: { rows: tableRows.length, columns: 'x, y' },
+  warnings: ['测试提供方：仅用于验证展示与后处理扩展；不是真实物理结果。'], display: null, derivedFrom: null
+})
+
+/* ------------------------------ state ------------------------------ */
+const state = {
+  theme: 'dark', modeDocked: false, activePane: 0, derivedCount: 0,
+  panes: [], expanded: new Set(sources.map((s) => s.id)),
+  menu: null, helpOpen: false, postOpen: false, postPaneIndex: 0, postResultId: null
+}
+let paneSeq = 0
+function newPane(resultId) {
+  return { id: 'pane-' + (++paneSeq), resultId, viewByResult: new Map(), figVisuals: new Map(), activePubRef: null, figVisual: null, probe: null }
+}
+state.panes.push(newPane('r-1'))
+const iconChevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
+const iconWarn = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3.5 19h17z"/><path d="M12 9.5v4.2"/><circle cx="12" cy="16.4" r=".7" fill="currentColor" stroke="none"/></svg>'
+const iconChevDown = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+
+const shell = $('#shell')
+const windowEl = $('#window')
+const paneGrid = $('#pane-grid')
+const treeEl = $('#file-tree')
+const inspectorBody = $('#inspector-body')
+const inspTitle = $('#insp-title')
+const resultSelect = $('#result-select')
+const popmenu = $('#popmenu')
+const helpPopover = $('#help-popover')
+const postScrim = $('#post-scrim')
+const postBody = $('#post-body')
+const postDialog = $('#post-dialog')
+const postSub = $('#post-sub')
+const postNote = $('#post-note')
+const toastEl = $('#toast')
+
+function usesDockedHost() { return state.modeDocked && window.innerWidth >= 900 }
+function isCompact() { return window.innerWidth < 900 || usesDockedHost() }
+function sourceById(id) { return sources.find((s) => s.id === id) || null }
+function isStatic(r) { return r.kind === 'image' || r.kind === 'figure_group' }
+function activePane() { return state.panes[state.activePane] }
+function activeResult() { return results.get(activePane().resultId) }
+function kindLabel(r) {
+  if (r.kind === 'figure_group') return '图组'
+  if (r.kind === 'image') return '图片'
+  if (r.kind === 'native_view') return r.type === 'grid' ? '原生视图' : '原生视图'
+  return 'Result'
+}
+function resultDisplayLabel(r) {
+  if (r.kind === 'figure_group') return '图组 · 静态图片'
+  if (r.kind === 'image') return '图片 · 静态图片'
+  if (!r.display || !r.display.renderer) return '未选择展示方式'
+  const ren = rendererById(r.display.renderer.id)
+  return ren ? `${ren.title} · ${ren.id}@${ren.version}` : `${r.display.renderer.id}@${r.display.renderer.version}`
+}
+function resultTreeMeta(r) {
+  const parts = [r.id, kindLabel(r)]
+  if (r.publicationRef) parts.push(`v${r.version}/${r.latestVersion}${r.isLatest ? ' · 最新' : ''}`)
+  if (r.kind === 'native_view' || r.kind === 'result') parts.push(r.display && r.display.renderer ? `${r.display.renderer.id}@${r.display.renderer.version}` : '未选择展示')
+  if (isStatic(r)) {
+    if (r.kind === 'figure_group') parts.push(`${r.figures.length} 图 · ${r.columns} 列`)
+    if (Array.isArray(r.sourceRefs) && r.sourceRefs.length === 0) parts.push('未关联运行')
   }
-
-  /* ---------- menu (native only) ---------- */
-  const buildDisplayMenu = (item) => {
-    if (!item || item.kind !== 'native_view') return null
-    const details = el('details', { class: 'acc-menu', 'data-acc-service-menu': 'renderer' }, el('summary', { text: '展示' }))
-    const body = el('div', { class: 'acc-menu-body' })
-    const form = el('div', { class: 'acc-menu-service' })
-    form.append(el('strong', { text: '场切片热力图 · plot.heatmap@1.0.0' }),
-      el('span', { class: 'acc-menu-muted', text: '参数来自服务 schema；此预览只演示菜单外观。' }))
-    const apply = button('应用', {}, () => { note.textContent = '预览：正式 UI 会调用 /acc/api/invoke 并创建新 View（plot.heatmap@1.0.0）。' })
-    const note = el('span', { class: 'acc-preview-note' })
-    form.append(apply, note)
-    body.appendChild(form)
-    body.appendChild(el('div', { class: 'acc-menu-service' },
-      el('strong', { text: '散点图 · plot.scatter@1.0.0' }),
-      el('span', { class: 'acc-menu-muted', text: 'CAPABILITY_MISMATCH: accepts points; the supplied input provides grid.' })))
-    details.appendChild(body)
-    return el('div', { class: 'acc-menu-wrap' }, details)
+  return parts.join(' · ')
+}
+function paneSub(r) {
+  const bits = [kindLabel(r)]
+  if (isStatic(r)) {
+    if (r.kind === 'figure_group') bits.push(`v${r.version}/${r.latestVersion}${r.isLatest ? ' · 最新' : ''}`, `${r.figures.length} 图 · ${r.columns} 列`)
+    else bits.push(`v${r.version}/${r.latestVersion}`, `${r.figures[0].width}×${r.figures[0].height}`, Array.isArray(r.sourceRefs) && r.sourceRefs.length === 0 ? '未关联运行' : '静态图片')
+    return bits
   }
-
-  /* ---------- list ---------- */
-  const buildList = () => {
-    const groups = new Map(); const order = []
-    for (const item of DEMO_ITEMS) {
-      const key = isFigure(item) ? 'pub:' + item.publicationRef : 'item:' + item.id
-      if (!groups.has(key)) { groups.set(key, { key, figure: isFigure(item), items: [] }); order.push(key) }
-      groups.get(key).items.push(item)
-    }
-    for (const group of groups.values()) {
-      if (group.figure) group.items.sort((a, b) => b.version - a.version)
-    }
-    const rows = []
-    for (const key of order) {
-      const group = groups.get(key)
-      if (group.figure && group.items.length > 1) {
-        const head = group.items[0]
-        rows.push(el('div', { class: 'acc-group-head' }, el('span', { text: head.title }), el('span', { class: 'acc-chip', text: kindText(head) })))
-      }
-      for (const item of group.items) {
-        const active = item.id === selectedId
-        const fig = isFigure(item) ? item.figures[0] : null
-        const meta = isFigure(item)
-          ? 'v' + item.version + (item.version === item.latestVersion ? ' · 最新' : '') + ' · ' + (item.sourceRefs.length ? item.sourceRefs.join(', ') : '未关联运行')
-          : kindText(item) + ' · ' + stateText(item) + ' · ' + sourceLine(item)
-        rows.push(el('button', { type: 'button', class: 'acc-row' + (active ? ' active' : ''), 'data-acc-list-row': item.id, 'data-acc-row-kind': item.kind, on: { click: () => selectItem(item.id) } },
-          el('span', { class: 'acc-thumbbox' }, fig ? el('img', { src: fig.thumbnailUrl, alt: '', draggable: false }) : el('span', { class: 'acc-glyph', text: item.kind === 'native_view' ? '原生视图' : '未预览' })),
-          el('span', { class: 'acc-rowtext' }, el('span', { class: 'acc-rowtitle', text: item.title }), el('span', { class: 'acc-rowmeta', text: meta })),
-          active ? el('span', { class: 'acc-currenttag', text: '当前查看' }) : null))
-      }
-    }
-    return el('div', { class: 'acc-list-wrap', 'data-acc-list-wrap': '' },
-      el('div', { class: 'acc-list-head' }, el('strong', { text: '成果' }), el('span', { text: '共 ' + DEMO_ITEMS.length + ' 条 · 静态样例' })),
-      el('div', { class: 'acc-list', 'data-acc-list': '' }, rows))
+  if (r.kind === 'native_view') {
+    bits.push(r.type)
+    bits.push(r.display && r.display.renderer ? `${r.display.renderer.id}@${r.display.renderer.version}` : '未选择展示')
+    if (r.derivedFrom) bits.push(`派生自 ${r.derivedFrom}`)
+    return bits
   }
+  bits.push(r.type)
+  bits.push(r.display && r.display.renderer ? `${r.display.renderer.id}@${r.display.renderer.version}` : '未选择展示')
+  if (r.derivedFrom) bits.push(`派生自 ${r.derivedFrom}`)
+  return bits
+}
+function shortHash(h) { const s = String(h || '').replace(/^sha256:/, ''); return s ? 'sha256:' + s.slice(0, 12) + '…' : '—' }
+function displayKind(r) {
+  if (isStatic(r)) return 'figure'
+  if (!r.display || !r.display.renderer) return 'none'
+  const id = r.display.renderer.id
+  if (id === 'plot.heatmap') return 'grid'
+  if (id === 'plot.scatter') return 'points'
+  if (id === 'test.table.scatter') return 'table'
+  return 'none'
+}
+function rendererAvailability(r, ren) {
+  if (isStatic(r)) return { available: false, reason: 'STATIC_IMAGE_DISABLED', message: '静态图片只提供图片查看，不应用 renderer 服务。' }
+  if (ren.accepts.includes(r.type)) return { available: true }
+  return { available: false, reason: 'CAPABILITY_MISMATCH', message: `Accepts ${ren.accepts.join(', ')}; the supplied input provides ${r.type}.` }
+}
+function processorAvailability(r, proc) {
+  if (isStatic(r)) return { available: false, reason: 'STATIC_IMAGE_DISABLED', message: '静态图片只提供图片查看，不启用数值后处理。' }
+  if (proc.accepts.includes(r.type)) return { available: true, context: 'result' }
+  const source = r.sourceId ? sourceById(r.sourceId) : null
+  if (source && source.capability && proc.accepts.includes(source.capability)) return { available: true, context: 'source', source }
+  const inputs = [`current result ${r.type}`]
+  if (source && source.capability && source.capability !== r.type) inputs.push(`linked source ${source.capability}`)
+  return { available: false, reason: 'CAPABILITY_MISMATCH', message: `Accepts ${proc.accepts.join(', ')}; ${inputs.join(' and ')}.` }
+}
 
-  /* ---------- full render ---------- */
-  const render = () => {
-    const width = app.clientWidth || window.innerWidth || 360
-    const nowWide = width >= 680
-    const item = byId(selectedId)
-    if (!item) return
-    const figures = item.figures || []
-    const safeIndex = Math.max(0, Math.min(visual.subIndex, Math.max(0, figures.length - 1)))
-    imageCtx = null
-    zoomToFitAfter = false
+/* ------------------------------ layout / chrome ------------------------------ */
+function updateChrome() {
+  const docked = usesDockedHost()
+  shell.classList.toggle('mode-docked', docked)
+  shell.classList.toggle('layout-compact', isCompact())
+  document.documentElement.style.setProperty('--rail-w', '248px')
+  document.documentElement.style.setProperty('--insp-w', '300px')
+  const btnMode = $('#btn-mode')
+  btnMode.hidden = window.innerWidth < 900
+  $('#mode-label').textContent = state.modeDocked ? '全屏模拟' : '停靠 320px'
+  btnMode.title = state.modeDocked ? '切换到全屏模拟 (M)' : '切换停靠 320px / 全屏模拟 (M)'
+  $('#host-diag').textContent = `${isCompact() ? '紧凑布局' : '宽屏三栏'} · ${window.innerWidth}×${window.innerHeight} px`
+}
 
-    const header = el('div', { class: 'acc-header' })
-    const titleRow = el('div', { class: 'acc-title-row' },
-      el('h1', { class: 'acc-title', 'data-acc-title': '', text: item.title }),
-      el('span', { class: 'acc-chip info', 'data-acc-kind': item.kind, text: kindText(item) }),
-      el('span', { class: 'acc-chip ' + stateClass(item), 'data-acc-state': item.state, text: stateText(item) }))
-    if (isFigure(item) && item.latestVersion > item.version) {
-      titleRow.appendChild(el('span', { class: 'acc-chip wait', 'data-acc-newer-version': String(item.latestVersion), text: '新版本 v' + item.latestVersion + ' 可用 · 当前仍查看此版' }))
+/* ------------------------------ tree ------------------------------ */
+function renderTree() {
+  const activeId = activeResult().id
+  const allExpanded = sources.every((s) => state.expanded.has(s.id))
+  let html = `<div class="tree-tools"><div><button class="linkbtn" type="button" data-tree-all="${allExpanded ? 'collapse' : 'expand'}">${allExpanded ? '全部折叠' : '全部展开'}</button></div><span class="tree-count">${sources.length} 来源 · ${sources.reduce((n, s) => n + s.resultIds.length, 0)} 结果</span></div>`
+  for (const src of sources) {
+    const expanded = state.expanded.has(src.id)
+    const rs = src.resultIds.map((id) => results.get(id)).filter(Boolean)
+    html += `<div class="tnode${expanded ? '' : ' collapsed'}" role="treeitem" aria-expanded="${expanded}">`
+    html += `<div class="trow source-row"><button class="twisty" type="button" data-twisty="${esc(src.id)}" aria-expanded="${expanded}" aria-label="${expanded ? '折叠' : '展开'} ${esc(src.name)}">${iconChevron}</button><button class="source-btn" type="button" data-source="${esc(src.id)}" title="${esc(src.name)}"><span class="dot"></span><span class="src-text"><span class="sname">${esc(src.name)}</span><span class="smeta">${esc(src.meta)}</span></span></button><span class="scount" title="${rs.length} 个结果">${rs.length}</span></div>`
+    html += '<div class="tchildren" role="group">'
+    for (const r of rs) {
+      const active = r.id === activeId
+      const tags = state.panes.map((p, i) => p.resultId === r.id ? `<span class="pane-tag${i === state.activePane ? ' current' : ''}" title="在当前子栏 ${i + 1} 中显示">${i + 1}</span>` : '').join('')
+      html += `<button class="trow result-row" type="button" role="treeitem" data-res="${esc(r.id)}" aria-selected="${active}" aria-current="${active ? 'true' : 'false'}" title="${esc(r.title)} · ${esc(resultTreeMeta(r))}"><span class="tres-inline"><span class="rtitle">${esc(r.title)}${r.derivedFrom ? ' <span class="badge derived">派生</span>' : ''}${kindLabel(r) === 'Result' && !(r.display && r.display.renderer) ? ' <span class="badge">未预览</span>' : ''}${r.publicationRef && !r.isLatest ? ' <span class="badge">旧版</span>' : ''}</span><span class="pane-tags">${tags}</span></span><span class="rmeta">${esc(resultTreeMeta(r))}</span></button>`
     }
-    header.appendChild(titleRow)
-
-    const meta = []
-    if (isFigure(item)) {
-      meta.push(el('span', { text: '版本 v' + item.version + (item.version === item.latestVersion ? ' · 最新' : '') + (item.kind === 'figure_group' ? ' · 组内 ' + (safeIndex + 1) + ' / ' + figures.length : '') }))
-      meta.push(el('span', { text: sourceLine(item) }))
-    } else if (item.kind === 'native_view') {
-      meta.push(el('span', { text: (item.preset || '') + ' · ' + item.renderer.id + '@' + item.renderer.version }))
-      meta.push(el('span', { text: '来源: ' + item.sourceLabel + ' · ' + item.sourceVersion + ' · ' + item.sourceHash.replace(/^sha256:/, '').slice(0, 10) }))
-    } else {
-      meta.push(el('span', { text: '未预览 · 没有可用展示服务' }))
-    }
-    header.appendChild(el('div', { class: 'acc-submeta', 'data-acc-meta': '' }, meta))
-
-    if (isFigure(item) && item.latestVersion > 1) {
-      const pubId = item.publicationRef.split('/').pop()
-      header.appendChild(el('div', { class: 'acc-versions', 'data-acc-versions': item.publicationRef },
-        el('span', { text: '版本:' }),
-        Array.from({ length: item.latestVersion }, (_, i) => i + 1).map((n) => el('button', {
-          type: 'button', class: 'acc-version-btn' + (n === item.version ? ' active' : ''),
-          'data-acc-version-chip': String(n), 'aria-pressed': n === item.version ? 'true' : 'false',
-          text: 'v' + n + (n === item.latestVersion ? ' · 最新' : ''),
-          on: { click: () => { if (n !== item.version) selectItem(pubId + '-v' + n) } },
-        }))))
-    }
-    const menus = buildDisplayMenu(item)
-    if (menus) header.appendChild(menus)
-
-    const toolbar = el('div', { class: 'acc-toolbar' },
-      button('复位', {}, () => {
-        if (isFigure(item)) { visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }; saveVisual(); if (imageCtx) imageCtx.measure && imageCtx.measure(); else render() }
-        else if (item.kind === 'native_view') { render() }
-      }),
-      button('刷新', {}, () => render()),
-      el('button', { type: 'button', class: 'acc-btn link', title: '静态预览：正式 UI 打开 /acc/view?id=' + item.id, text: '独立页 ↗' }))
-    header.appendChild(toolbar)
-
-    /* stage */
-    const stage = el('div', { class: 'acc-stage', 'data-acc-stage': '' })
-    if (item.kind === 'result') {
-      stage.appendChild(el('div', { class: 'acc-notice', 'data-acc-result-notice': '', text: '已生成，当前无法预览：没有可用的展示服务。' }))
-    } else if (item.kind === 'native_view') {
-      stage.appendChild(buildNativeStage(item))
-    } else {
-      stage.appendChild(buildFigureStage(item))
-    }
-
-    const root = el('div', { class: 'acc-root', 'data-acc-pane': '', 'data-acc-selected-id': selectedId, 'data-acc-wide': wideMode ? 'true' : 'false' }, header, stage)
-
-    if (item.kind === 'native_view') {
-      const facts = el('dl', { class: 'acc-facts', 'data-acc-facts': '' })
-      for (const [key, value] of Object.entries(item.readings || {})) {
-        facts.append(el('dt', { text: key }), el('dd', { text: typeof value === 'number' ? fmtNumber(value) : String(value) }))
-      }
-      root.appendChild(facts)
-    } else if (isFigure(item)) {
-      root.appendChild(el('div', { class: 'acc-hint', text: '滚轮缩放 · 拖拽平移 · 双击适应窗口' }))
-    }
-    if (Array.isArray(item.warnings) && item.warnings.length) {
-      root.appendChild(el('div', { class: 'acc-warn', 'data-acc-warn': '', text: '提醒: ' + item.warnings.join(' · ') }))
-    }
-    if (item.kind === 'native_view' && item.sourceRef) {
-      root.appendChild(el('div', { class: 'acc-source', text: '来源: ' + item.sourceRef + ' · ' + item.sourceVersion + ' · ' + item.sourceHash.replace(/^sha256:/, '').slice(0, 10) }))
-    }
-    root.appendChild(buildList())
-    app.replaceChildren(root)
-
-    // Redraw the synthetic native canvas after it is in the layout.
-    if (item.kind === 'native_view') {
-      const stageBody = stage.querySelector('.acc-stage-body')
-      if (stageBody && stageBody._redraw) requestAnimationFrame(stageBody._redraw)
-    }
-    if (imageCtx && imageCtx.measure) requestAnimationFrame(() => imageCtx && imageCtx.measure())
+    html += '</div></div>'
   }
+  treeEl.innerHTML = html
+}
+function renderResultBar() {
+  const activeId = activeResult().id
+  let html = ''
+  for (const src of sources) {
+    const rs = src.resultIds.map((id) => results.get(id)).filter(Boolean)
+    if (!rs.length) continue
+    html += `<optgroup label="${esc(src.name)}">` + rs.map((r) => `<option value="${esc(r.id)}"${r.id === activeId ? ' selected' : ''}>${esc(r.title)} · ${esc(r.id)}${r.derivedFrom ? ' · 派生' : ''}</option>`).join('') + '</optgroup>'
+  }
+  resultSelect.innerHTML = html
+  resultSelect.value = activeId
+}
 
-  // Track wide mode changes by container width and re-render only when the
-  // media mode crossing matters (same rule as production: wide at >= 680 px).
-  if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => {
-      const next = (app.clientWidth || window.innerWidth) >= 680
-      if (next !== wideMode) { wideMode = next; render() }
-    }).observe(app)
+/* ------------------------------ figures ------------------------------ */
+function ensureFigureVisual(pane, r) {
+  if (!isStatic(r)) { pane.activePubRef = null; return null }
+  if (pane.activePubRef && pane.activePubRef !== r.publicationRef) saveFigureVisual(pane)
+  if (pane.activePubRef !== r.publicationRef) {
+    pane.activePubRef = r.publicationRef
+    const stored = pane.figVisuals.get(r.publicationRef)
+    pane.figVisual = cloneVisual(stored || defaultVisual())
+  }
+  if (!pane.figVisual) pane.figVisual = defaultVisual()
+  return pane.figVisual
+}
+function saveFigureVisual(pane) {
+  if (pane.activePubRef && pane.figVisual) pane.figVisuals.set(pane.activePubRef, cloneVisual(pane.figVisual))
+}
+function figureIndex(visual, r) { return clamp(visual.subIndex, 0, Math.max(0, r.figures.length - 1)) }
+function figureBodyHtml(paneIndex, r) {
+  const pane = state.panes[paneIndex]
+  const visual = ensureFigureVisual(pane, r)
+  const figures = r.figures || []
+  const index = figureIndex(visual, r)
+  if (!figures.length) return '<div class="pane-notice"><strong>没有可显示的图片</strong></div>'
+  const group = r.kind === 'figure_group' && figures.length > 1
+  const broad = !isCompact()
+  const gridMode = group && broad && !visual.singleMode
+  if (gridMode) {
+    const cols = clamp(Number(r.columns) || 2, 1, 4)
+    const empties = (cols - (figures.length % cols)) % cols
+    const cells = figures.map((f, i) => `<button class="fig-cell${i === index ? ' active' : ''}" type="button" data-grid-cell="${i}" data-pane-idx="${paneIndex}" title="点击放大 ${esc(f.title || ('第 ' + (i + 1) + ' 张'))}"><span class="fig-cell-img"><img src="${f.thumbnailUrl}" alt="" draggable="false"></span><span class="fig-cell-cap">${i + 1} / ${figures.length}${f.title ? ' · ' + esc(f.title) : ''}</span></button>`).join('')
+    return `<div class="fig-grid-view" data-fig-grid-view="${paneIndex}"><div class="fig-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${cells}${Array.from({ length: empties }, () => '<div class="fig-grid-empty" aria-hidden="true"></div>').join('')}</div><div class="fig-grid-foot">按 ${cols} 列展示 · 不足一行留空 · 点击子图放大，返回图组保留选中位置与缩放</div></div>`
+  }
+  const f = figures[index]
+  const thumbs = group ? `<div class="fig-thumbs">${figures.map((ft, i) => `<button class="fig-thumb${i === index ? ' active' : ''}" type="button" data-fig-thumb="${i}" data-pane-idx="${paneIndex}" title="${esc(ft.title || ('第 ' + (i + 1) + ' 张'))}" aria-label="第 ${i + 1} 张" aria-pressed="${i === index}"><img src="${ft.thumbnailUrl}" alt="" draggable="false"></button>`).join('')}</div>` : ''
+  const back = group && broad && visual.singleMode ? `<button class="fig-btn" type="button" data-fig-act="back" data-pane-idx="${paneIndex}">返回图组</button>` : ''
+  const caption = group ? `组内 ${index + 1} / ${figures.length}${f.title ? ' · ' + esc(f.title) : ''}` : ''
+  return `<div class="fig-view" data-fig-view="${paneIndex}"><div class="fig-area" data-fig-area="${paneIndex}"><img class="fig-img" data-fig-img src="${f.originalUrl}" alt="${esc(f.title || r.title)}" draggable="false" style="width:${Number(f.width) || 640}px;height:${Number(f.height) || 460}px"><span class="fig-zoom" data-fig-zoom>—</span></div>${thumbs}<div class="fig-controls">${back}<button class="fig-btn" type="button" data-fig-act="zoomout" data-pane-idx="${paneIndex}" title="缩小">−</button><button class="fig-btn" type="button" data-fig-act="fit" data-pane-idx="${paneIndex}">适应窗口</button><button class="fig-btn" type="button" data-fig-act="original" data-pane-idx="${paneIndex}">原始像素</button><button class="fig-btn" type="button" data-fig-act="zoomin" data-pane-idx="${paneIndex}" title="放大">+</button><span class="fig-caption">${caption}</span><span class="fig-pct" data-fig-pct>—</span></div></div>`
+}
+
+/* ------------------------------ panes HTML ------------------------------ */
+function paneFootHint(r) {
+  if (isStatic(r)) return r.kind === 'figure_group' ? '静态图组：仅图片查看；不提供物理读数或数值处理' : '静态图片：仅图片查看；不提供物理读数或数值处理'
+  if (displayKind(r) === 'figure') return ''
+  if (displayKind(r) === 'none') return '未选择展示方式：先选展示，或运行后处理生成派生结果'
+  return '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数'
+}
+function renderPanes() {
+  const countEl = document.getElementById('pane-count')
+  if (countEl) countEl.textContent = `${state.panes.length} 个子栏 · 上限 4`
+  paneGrid.style.setProperty('--cols', String(Math.min(4, state.panes.length)))
+  paneGrid.classList.toggle('multi', state.panes.length > 1)
+  paneGrid.innerHTML = state.panes.map((pane, i) => {
+    const r = results.get(pane.resultId)
+    if (!r) return ''
+    ensureFigureVisual(pane, r)
+    let body = ''
+    if (isStatic(r)) body = figureBodyHtml(i, r)
+    else if (displayKind(r) === 'none') {
+      const avail = RENDERERS.filter((ren) => rendererAvailability(r, ren).available)
+      body = `<div class="pane-notice" data-pane-notice="${i}"><strong>已生成，尚未选择展示方式</strong><span>这个 Result 没有默认 renderer。当前可应用的展示服务：${avail.length ? avail.map((ren) => `<code>${esc(ren.title)} · ${esc(ren.id)}@${esc(ren.version)}</code>`).join('、') : '无'}。</span><span>先点「展示 ▾」选展示方式，或直接点「后处理…」运行可用 processor，生成带默认 renderer 的派生结果。</span><div class="notice-actions"><button class="btn primary" type="button" data-open-display data-pane-idx="${i}">选择展示方式</button><button class="btn" type="button" data-open-post="${i}">后处理…</button></div></div>`
+    } else body = '<canvas data-canvas></canvas>'
+    const derived = r.derivedFrom ? ' <span class="badge derived">派生</span>' : ''
+    const actions = `<button class="btn ghost display-btn" type="button" data-open-display data-pane-idx="${i}" aria-haspopup="menu" aria-expanded="false" title="选择展示方式，查看参数（D）">展示 ${iconChevDown}</button><button class="btn ghost postproc-btn" type="button" data-open-post="${i}" title="运行后处理服务，生成派生结果（P）">后处理…</button>${state.panes.length > 1 ? `<button class="iconbtn pane-close" type="button" data-pane-close="${i}" title="关闭子栏 ${i + 1}" aria-label="关闭子栏 ${i + 1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>` : ''}`
+    const footActions = displayKind(r) === 'grid' || displayKind(r) === 'points' || displayKind(r) === 'table' ? `<button class="linkbtn" type="button" data-pane-reset="${i}">复位视图</button>` : ''
+    return `<article class="pane${i === state.activePane ? ' active' : ''}" data-pane="${i}" tabindex="-1" role="group" aria-label="子栏 ${i + 1}: ${esc(r.title)}"><div class="pane-head"><div class="pane-title-wrap"><div class="pane-title">${esc(r.title)}${derived}</div><div class="pane-sub">${paneSub(r).map((b) => `<span>${esc(b)}</span>`).join('<span class="sep">·</span>')}</div></div><div class="pane-actions">${actions}</div></div><div class="pane-canvas-wrap">${body}</div><div class="pane-foot"><span class="pane-hint">${esc(paneFootHint(r))}</span><span class="pane-foot-actions">${footActions}</span></div></article>`
+  }).join('')
+}
+
+/* ------------------------------ inspector ------------------------------ */
+function kvRow(k, v, cls = '') { return `<div class="kvrow"><span class="k">${esc(k)}</span><span class="v ${cls}">${v}</span></div>` }
+function renderWarning(text) {
+  const m = String(text).match(/^([^:：]{2,24})[:：]\s*(.*)$/)
+  const code = m && /^[A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_\u4e00-\u9fa5 ]{1,21}$/.test(m[1].trim()) ? m[1].trim() : ''
+  const msg = code ? m[2] : String(text)
+  return `<div class="warn">${iconWarn}<div>${code ? `<span class="wcode">${esc(code)}</span>` : ''}${esc(msg)}</div></div>`
+}
+function renderReadout(r, pane) {
+  if (isStatic(r)) {
+    return `<div class="note">静态图片只提供图片查看；不提供物理读数、数值处理或后处理。${r.kind === 'figure_group' ? ' 可在画布中切换子图与版本。' : ''}</div>`
+  }
+  if (r.type === 'grid') {
+    const g = ensureGridData(r)
+    const p = pane.probe && pane.probe.type === 'grid' ? pane.probe : null
+    const val = p ? p.value : g.max
+    const f = fmtUnit(val)
+    const unit = `${f.prefix}V/m`
+    const hero = `<div class="readout-hero"><span class="rv">${esc(f.v)}</span><span class="ru">${esc(unit)}</span><small>${p ? `${esc(r.field || 'Ez')} · x=${esc(fmtSig(p.x, 3))} µm, z=${esc(fmtSig(p.z, 3))} µm · 悬停读数` : `${esc(r.field || 'Ez')} 峰值 · 合成场示例`}</small></div>`
+    const kv = `<div class="kv">${kvRow('场范围', `${esc(fmtSig(g.min, 3))} – ${esc(fmtSig(g.max, 3))} V/m`)}${kvRow('网格', `${g.n}×${g.n} cells`)}${kvRow('空间范围', `${g.extent[0]} – ${g.extent[1]} µm`)}${kvRow('时间', `${esc(fmtSig(r.readings?.time_s ?? 0, 3))} s`)}${p ? kvRow('光标', `x=${esc(fmtSig(p.x, 3))} µm · z=${esc(fmtSig(p.z, 3))} µm`) : ''}</div>`
+    return `<div class="readout">${hero}${kv}</div>`
+  }
+  if (r.type === 'points') {
+    const pdata = ensurePointsData(r)
+    const p = pane.probe && pane.probe.type === 'points' ? pane.probe : null
+    const hero = p
+      ? `<div class="readout-hero"><span class="rv">${esc(fmtSig(p.x, 4))}</span><span class="ru">µm</span><small>y=${esc(fmtSig(p.y, 4))} µm · 最近采样点 #${p.index + 1} · 悬停读数</small></div>`
+      : `<div class="readout-hero"><span class="rv">${pdata.valid}</span><span class="ru">点</span><small>有效记录 / 共 ${pdata.total} · 合成屏斑示例</small></div>`
+    const kv = `<div class="kv">${kvRow('有效记录', `${pdata.valid} / ${pdata.total}`)}${kvRow('排除记录', String(pdata.excluded))}${kvRow('屏位置', `z = ${esc(fmtSig(pdata.screen_z_m, 2))} m`)}${kvRow('x 范围', `${esc(fmtSig(pdata.xmin, 3))} – ${esc(fmtSig(pdata.xmax, 3))} µm`)}${kvRow('y 范围', `${esc(fmtSig(pdata.ymin, 3))} – ${esc(fmtSig(pdata.ymax, 3))} µm`)}</div>`
+    return `<div class="readout">${hero}${kv}</div>`
+  }
+  if (r.type === 'table') {
+    const rows = r.data.rows || []
+    const cols = r.data.columns || []
+    const p = pane.probe && pane.probe.type === 'table' ? pane.probe : null
+    const hero = p
+      ? `<div class="readout-hero"><span class="rv">${esc(fmtSig(p.x, 4))}</span><span class="ru">${esc(cols[0] || 'x')}</span><small>${esc(cols[1] || 'y')}=${esc(fmtSig(p.y, 4))} · 第 ${p.index + 1} 行 · 悬停读数</small></div>`
+      : `<div class="readout-hero"><span class="rv">${rows.length}</span><span class="ru">行</span><small>${cols.length} 列 · 合成表${r.derivedFrom ? ' · 派生结果' : ''}</small></div>`
+    const kv = `<div class="kv">${kvRow('行数', String(rows.length))}${kvRow('列', esc(cols.join(', ')))}${kvRow('数据来源', esc(r.sourceLabel || r.sourceRef || '—'))}</div>`
+    return `<div class="readout">${hero}${kv}</div>`
+  }
+  return `<div class="note">这个结果没有可用读数。</div>`
+}
+function renderProps(r) {
+  if (isStatic(r)) {
+    const group = r.kind === 'figure_group'
+    const pane = activePane(); const visual = pane.activePubRef === r.publicationRef && pane.figVisual ? pane.figVisual : defaultVisual()
+    const idx = figureIndex(visual, r); const f = (r.figures || [])[idx] || (r.figures || [])[0]
+    let html = `<div class="kv">${kvRow('类型', group ? '图组（静态图片）' : '图片（静态图片）')}${kvRow('版本', `v${r.version} / v${r.latestVersion}${r.isLatest ? ' · 最新' : ''}`)}${group ? kvRow('布局', `${r.figures.length} 图 · ${r.columns} 列`) : ''}${group ? kvRow('当前子图', `${idx + 1} / ${r.figures.length}${f && f.title ? ' · ' + esc(f.title) : ''}`) : ''}${f ? kvRow('尺寸', `${f.width}×${f.height} px`) : ''}${r.publicationRef ? kvRow('发布引用', esc(r.publicationRef)) : ''}</div>`
+    html += `<div class="note">静态图只提供图片查看：不应用 renderer 服务，不提供物理读数、数值处理或后处理。</div>`
+    return html
+  }
+  const ren = r.display && r.display.renderer ? rendererById(r.display.renderer.id) : null
+  if (!ren) {
+    const avail = RENDERERS.filter((x) => rendererAvailability(r, x).available)
+    return `<div class="note">尚未选择展示服务。可应用：${avail.length ? avail.map((x) => `<code>${esc(x.title)} ${esc(x.id)}@${esc(x.version)}</code>`).join('、') : '无'}。</div><div class="note">用子栏标题的「展示 ▾」选择 renderer；展示参数不修改结果数据。也可以点「后处理…」先运行 processor，生成带默认 renderer 的派生结果。</div>`
+  }
+  let html = `<div class="kv">${kvRow('展示服务', `${esc(ren.title)} · ${esc(ren.id)}@${esc(ren.version)}`)}${ren.provider ? kvRow('提供方', esc(ren.provider)) : ''}</div>`
+  if (ren.params && ren.params.length) {
+    html += `<div class="props-params">` + ren.params.map((p) => {
+      const val = r.display.params[p.key] ?? p.default
+      return `<div class="param"><span>${esc(p.label)}</span><input type="range" data-param="${esc(p.key)}" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" aria-label="${esc(p.label)}"><output id="param-out-${esc(p.key)}">${esc(String(val))}${esc(p.unit || '')}</output></div>`
+    }).join('') + `</div>`
   } else {
-    window.addEventListener('resize', () => {
-      const next = (app.clientWidth || window.innerWidth) >= 680
-      if (next !== wideMode) { wideMode = next; render() }
-    })
+    html += `<div class="note">此展示服务没有可调参数（schema 为空）。</div>`
   }
+  html += `<div class="note">${esc(ren.desc)}<br>展示服务只改当前视图的呈现和参数，不修改结果数据，也不新建物理结果。</div>`
+  return html
+}
+function renderProvenance(r) {
+  const kv = []
+  kv.push(kvRow('结果', `${esc(r.id)} · ${esc(kindLabel(r))}`))
+  if (isStatic(r)) {
+    const refs = Array.isArray(r.sourceRefs) ? r.sourceRefs : []
+    kv.push(kvRow('来源', refs.length ? refs.map(esc).join('<br>') : '<span class="dim">未关联运行</span>', refs.length ? '' : 'dim'))
+    kv.push(kvRow('版本', `v${r.version} / v${r.latestVersion}${r.isLatest ? ' · 最新' : ''}`))
+    kv.push(kvRow('数据', r.kind === 'figure_group' ? `${r.figures.length} 图 × ${r.columns} 列` : `${r.figures[0].width}×${r.figures[0].height} px`))
+    if (r.publicationRef) kv.push(kvRow('发布引用', esc(r.publicationRef)))
+    kv.push(kvRow('展示', '静态图片查看'))
+  } else {
+    const srcText = r.sourceLabel ? `${esc(r.sourceLabel)}${r.sourceRef ? `<br><span class="dim">${esc(r.sourceRef)}</span>` : ''}` : (r.sourceRef ? esc(r.sourceRef) : '<span class="dim">未关联运行</span>')
+    kv.push(kvRow('来源', srcText))
+    kv.push(kvRow('版本', `${esc(r.sourceVersion || 'v1')} · ${esc(shortHash(r.sourceHash))}`))
+    kv.push(kvRow('数据', r.type === 'grid' ? `${ensureGridData(r).n}×${ensureGridData(r).n} cells · ${esc((r.axes || ['x', 'z']).join(', '))}` : r.type === 'points' ? `${ensurePointsData(r).valid} 点 · x, y` : `${r.data.rows.length} 行 × ${r.data.columns.length} 列`))
+    kv.push(kvRow('展示', r.display && r.display.renderer ? esc(`${r.display.renderer.id}@${r.display.renderer.version}`) : '<span class="dim">未选择展示方式</span>', r.display && r.display.renderer ? '' : 'dim'))
+    if (r.derivedFrom) kv.push(kvRow('派生', `← ${esc(r.derivedFrom)}<br><span class="dim">${esc(r.derivation || '')}</span>`))
+  }
+  return `<div class="kv">${kv.join('')}</div>`
+}
+function renderInspector() {
+  const pane = activePane(); const r = results.get(pane.resultId)
+  if (!r) { inspectorBody.innerHTML = '<div class="nowarn">没有选中的结果。</div>'; return }
+  inspTitle.textContent = r.id
+  const warnings = Array.isArray(r.warnings) ? r.warnings : []
+  const warnHtml = warnings.length ? warnings.map(renderWarning).join('') : '<div class="nowarn">无警告。</div>'
+  inspectorBody.innerHTML = `
+    <section class="insp-sec" data-insp="readout"><div class="sec-head"><span>读数</span><span class="sec-meta">${isStatic(r) ? '静态图片 · 无物理读数' : '悬停 / 采样'}</span></div><div id="readout-body">${renderReadout(r, pane)}</div></section>
+    <section class="insp-sec" data-insp="props"><div class="sec-head"><span>属性</span><span class="sec-meta">展示 / 视图</span></div><div id="props-body">${renderProps(r)}</div></section>
+    <section class="insp-sec" data-insp="provenance"><div class="sec-head"><span>来源与版本</span><span class="sec-meta">provenance</span></div>${renderProvenance(r)}</section>
+    <section class="insp-sec" data-insp="warnings"><div class="sec-head"><span>警告与说明</span><span class="sec-meta">${warnings.length} 条</span></div><div class="warnlist">${warnHtml}</div></section>`
+}
+let inspectorScheduled = false
+function scheduleInspector() {
+  if (inspectorScheduled) return
+  inspectorScheduled = true
+  requestAnimationFrame(() => { inspectorScheduled = false; renderInspector() })
+}
 
-  select.addEventListener('change', () => selectItem(select.value))
-  wideMode = (app.clientWidth || window.innerWidth) >= 680
-  selectItem(selectedId)
+/* ------------------------------ menus ------------------------------ */
+function displayMenuHtml(paneIdx) {
+  const r = results.get(state.panes[paneIdx].resultId)
+  if (isStatic(r)) {
+    const f = r.figures && r.figures[0]
+    return `<div class="pm-head"><span class="pm-title">展示</span><span class="pm-kind">静态图片 · ${esc(r.id)}</span></div><div class="pm-group"><div class="pm-gtitle"><span>当前展示</span><span class="pm-gmeta">1 项</span></div><div class="pm-item active" role="menuitem" aria-disabled="true"><span class="pm-ico">✓</span><span class="pm-text"><span class="pm-label">图片查看 <span class="badge">静态</span></span><span class="pm-sub">只读展示${f ? ` · ${f.width}×${f.height} px` : ''}${r.kind === 'figure_group' ? ` · 图组 ${r.figures.length} 图 / ${r.columns} 列` : ''}；不提供物理读数、数值处理或 renderer 服务</span></span></div></div><div class="pm-foot">静态图片只提供图片查看；无数据依据的读数、数值处理和后处理保持禁用。</div>`
+  }
+  const avail = []; const unavail = []
+  for (const ren of RENDERERS) {
+    const av = rendererAvailability(r, ren)
+    if (av.available) avail.push(ren); else unavail.push({ ren, av })
+  }
+  const current = r.display && r.display.renderer ? r.display.renderer : null
+  let html = `<div class="pm-head"><span class="pm-title">展示</span><span class="pm-kind">${esc(r.type)} · ${esc(kindLabel(r))} · ${esc(r.id)}</span></div>`
+  html += `<div class="pm-group"><div class="pm-gtitle"><span>可应用的展示服务</span><span class="pm-gmeta">${avail.length} 可用</span></div>`
+  html += avail.length ? avail.map((ren) => {
+    const active = current && current.id === ren.id && current.version === ren.version
+    return `<button class="pm-item${active ? ' active' : ''}" type="button" role="menuitem" data-apply-renderer="${esc(ren.id + '@' + ren.version)}"><span class="pm-ico">${active ? '✓' : '+'}</span><span class="pm-text"><span class="pm-label">${esc(ren.title)}${active ? ' <span class="badge">当前</span>' : ''}${ren.provider ? ` <span class="pm-badge">${esc(ren.provider)}</span>` : ''}</span><span class="pm-sub">${esc(ren.id)}@${esc(ren.version)} · ${esc(ren.desc)}</span></span></button>`
+  }).join('') : '<div class="pm-empty">没有可应用到此输入类型的 renderer。</div>'
+  html += `</div>`
+  if (unavail.length) {
+    html += `<div class="pm-group"><div class="pm-gtitle"><span>已安装，但缺少匹配输入</span><span class="pm-gmeta">${unavail.length} 个</span></div>`
+    html += unavail.map(({ ren, av }) => `<div class="pm-item" role="menuitem" aria-disabled="true"><span class="pm-ico">·</span><span class="pm-text"><span class="pm-label">${esc(ren.title)} <span class="pm-badge">${esc(av.reason)}</span></span><span class="pm-sub">${esc(ren.id)}@${esc(ren.version)} · ${esc(av.message)}</span></span></div>`).join('')
+    html += `</div>`
+  }
+  html += `<div class="pm-foot">只列出已安装服务。选择展示只改当前视图；参数在右侧「属性」区调整，不修改结果数据，也不新建物理结果。</div>`
+  return html
+}
+function addPaneMenuHtml() {
+  const activeIds = state.panes.map((p) => p.resultId)
+  let items = ''
+  for (const src of sources) {
+    for (const id of src.resultIds) {
+      const r = results.get(id); if (!r) continue
+      const inPanes = state.panes.map((p, i) => p.resultId === id ? i + 1 : null).filter(Boolean)
+      items += `<button class="pm-item" type="button" role="menuitem" data-add-result="${esc(r.id)}"><span class="pm-ico">${inPanes.length ? '↗' : '+'}</span><span class="pm-text"><span class="pm-label">${esc(r.title)}${r.derivedFrom ? ' <span class="badge derived">派生</span>' : ''}</span><span class="pm-sub">${esc(src.name)} · ${esc(r.id)}${inPanes.length ? ` · 已在子栏 ${inPanes.join('/')}` : ''}</span></span></button>`
+    }
+  }
+  return `<div class="pm-head"><span class="pm-title">添加视图</span><span class="pm-kind">${state.panes.length} / 4 个子栏</span></div><div class="pm-group">${items || '<div class="pm-empty">没有可用结果。</div>'}</div><div class="pm-foot">点击结果加入对比；已在子栏中的结果会切换焦点。最多同时 4 个子栏。</div>`
+}
+function renderMenus() {
+  $$('[data-open-display]').forEach((btn) => {
+    const idx = Number(btn.dataset.paneIdx ?? btn.closest('[data-pane]')?.dataset.pane ?? -1)
+    btn.setAttribute('aria-expanded', state.menu && state.menu.type === 'display' && state.menu.paneIndex === idx ? 'true' : 'false')
+  })
+  const addBtn = $('#btn-add-pane')
+  if (addBtn) addBtn.setAttribute('aria-expanded', state.menu && state.menu.type === 'add' ? 'true' : 'false')
+  if (!state.menu) { popmenu.hidden = true; popmenu.innerHTML = ''; return }
+  if (state.menu.type === 'display') popmenu.innerHTML = displayMenuHtml(state.menu.paneIndex)
+  else if (state.menu.type === 'add') popmenu.innerHTML = addPaneMenuHtml()
+  else { popmenu.hidden = true; return }
+  popmenu.hidden = false
+  const compact = isCompact()
+  popmenu.style.width = compact ? 'min(340px, calc(100% - 16px))' : 'min(380px, calc(100% - 16px))'
+  const wr = windowEl.getBoundingClientRect()
+  const ar = state.menu.anchorRect
+  const mw = popmenu.offsetWidth; const mh = popmenu.offsetHeight
+  let left = clamp(ar.left - wr.left, 8, Math.max(8, wr.width - mw - 8))
+  let top = ar.bottom - wr.top + 4
+  if (top + mh > wr.height - 8) top = Math.max(8, ar.top - wr.top - mh - 4)
+  popmenu.style.left = left + 'px'
+  popmenu.style.top = top + 'px'
+}
+function openMenu(type, paneIndex, anchor) {
+  state.helpOpen = false; renderHelp()
+  const ar = anchor ? anchor.getBoundingClientRect() : { left: 8, top: 50, bottom: 50, right: 120 }
+  state.menu = { type, paneIndex, anchorRect: { left: ar.left, top: ar.top, bottom: ar.bottom, right: ar.right } }
+  renderMenus()
+}
+function closeMenu() { if (state.menu) { state.menu = null; renderMenus() } }
+function renderHelp() {
+  const hp = helpPopover
+  hp.hidden = !state.helpOpen
+  const btn = $('#btn-help')
+  if (btn) btn.setAttribute('aria-expanded', state.helpOpen ? 'true' : 'false')
+}
+
+/* ------------------------------ renderAll ------------------------------ */
+function renderAll() {
+  state.menu = null
+  for (const p of state.panes) p.probe = null
+  closePaneRuntime()
+  applyThemeVars(state.theme)
+  updateChrome()
+  renderTree()
+  renderResultBar()
+  renderPanes()
+  initPaneRuntime()
+  renderInspector()
+  renderMenus()
+  renderHelp()
+}
+
+/* ------------------------------ figure runtime ------------------------------ */
+const figureRuntimes = new Map()
+let paneObservers = []
+let paneRuntime = new Map()
+const paneResize = () => {}
+function clearRuntimes() {
+  for (const o of paneObservers) { try { o.disconnect() } catch { /* ignore */ } }
+  paneObservers = []
+  paneRuntime = new Map()
+  figureRuntimes.clear()
+}
+function closePaneRuntime() { clearRuntimes() }
+
+function bindFigureRuntime(paneIndex, r, paneEl) {
+  const pane = state.panes[paneIndex]
+  const visual = pane.figVisual || (pane.figVisual = defaultVisual())
+  const area = paneEl.querySelector('[data-fig-area]')
+  const img = area && area.querySelector('[data-fig-img]')
+  const zoomEl = area && area.querySelector('[data-fig-zoom]')
+  const pctEl = paneEl.querySelector('[data-fig-pct]')
+  if (!area || !img) return
+  const f = (r.figures || [])[figureIndex(visual, r)]
+  const naturalW = Number(f?.width) || 640; const naturalH = Number(f?.height) || 460
+  let box = { w: 0, h: 0 }
+  const baseScale = () => Math.min((box.w || 1) / naturalW, (box.h || 1) / naturalH)
+  const shownScale = () => visual.view.mode === 'fit' ? baseScale() : visual.view.scale
+  const apply = (save = true) => {
+    const s = shownScale()
+    img.style.transform = `translate(calc(-50% + ${visual.view.panX}px), calc(-50% + ${visual.view.panY}px)) scale(${s})`
+    const pct = Math.round(s * 100) + '%'
+    if (zoomEl) zoomEl.textContent = pct
+    if (pctEl) pctEl.textContent = pct
+    if (save) saveFigureVisual(pane)
+  }
+  const measure = () => {
+    box = { w: area.clientWidth, h: area.clientHeight }
+    if (!(box.w > 0 && box.h > 0)) return
+    if (visual.view.mode === 'fit') { visual.view.panX = 0; visual.view.panY = 0 }
+    apply()
+  }
+  const zoomTo = (nextScale) => {
+    const base = baseScale(); const cur = shownScale()
+    const clamped = clamp(nextScale, Math.max(base * 0.1, 0.01), Math.max(base * 32, 20))
+    visual.view = { mode: 'manual', scale: clamped, panX: visual.view.panX, panY: visual.view.panY }
+    apply()
+  }
+  area.addEventListener('wheel', (e) => {
+    e.preventDefault()
+    const current = shownScale(); if (!(current > 0)) return
+    const rect = area.getBoundingClientRect()
+    const px = e.clientX - rect.left - rect.width / 2
+    const py = e.clientY - rect.top - rect.height / 2
+    const base = baseScale()
+    const next = clamp(current * Math.exp(-e.deltaY * 0.0015), Math.max(base * 0.1, 0.01), Math.max(base * 32, 20))
+    const ratio = next / current
+    visual.view = { mode: 'manual', scale: next, panX: visual.view.panX + px * (1 - ratio), panY: visual.view.panY + py * (1 - ratio) }
+    apply()
+  }, { passive: false })
+  let drag = null
+  area.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return
+    drag = { x: e.clientX, y: e.clientY, panX: visual.view.panX, panY: visual.view.panY, scale: shownScale() }
+    area.classList.add('drag')
+    try { area.setPointerCapture(e.pointerId) } catch { /* optional */ }
+    e.preventDefault()
+  })
+  area.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    visual.view = { mode: 'manual', scale: drag.scale, panX: drag.panX + (e.clientX - drag.x), panY: drag.panY + (e.clientY - drag.y) }
+    apply()
+  })
+  const endDrag = () => { if (!drag) return; drag = null; area.classList.remove('drag'); saveFigureVisual(pane) }
+  area.addEventListener('pointerup', endDrag)
+  area.addEventListener('pointercancel', endDrag)
+  area.addEventListener('dblclick', () => { visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }; apply(); measure() })
+  const ro = new ResizeObserver(() => measure())
+  ro.observe(area); paneObservers.push(ro)
+  requestAnimationFrame(measure)
+  figureRuntimes.set(paneIndex, {
+    visual,
+    zoomBy: (factor) => zoomTo(shownScale() * factor),
+    fit: () => { visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }; apply(); measure() },
+    original: () => { visual.view = { mode: 'manual', scale: 1, panX: 0, panY: 0 }; apply() },
+    back: () => { visual.singleMode = false; saveFigureVisual(pane); state.activePane = paneIndex; renderAll() }
+  })
+}
+
+/* ------------------------------ canvas runtime ------------------------------ */
+function axisTicks(lo, hi, want = 5) {
+  const span = hi - lo
+  if (!(span > 0)) return [lo]
+  const raw = span / want
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)))
+  const norm = raw / mag
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag
+  const out = []
+  const start = Math.ceil(lo / step - 1e-9) * step
+  for (let v = start; v <= hi + step * 1e-6 && out.length < 80; v += step) out.push(Number(v.toPrecision(12)))
+  return out
+}
+function axisLabel(v) {
+  if (Math.abs(v) < 1e-9) return '0'
+  const a = Math.abs(v)
+  if (a >= 1e4 || a < 1e-2) return fmtSig(v, 3)
+  return String(Number(v.toPrecision(4)))
+}
+function drawAxes(ctx, t, runtime, xRange, yRange, xLabel, yLabel, w, h) {
+  const geom = runtime.geom; const plot = geom.plot
+  ctx.save()
+  ctx.font = `10px ${MONO}`
+  ctx.strokeStyle = t.axis; ctx.fillStyle = t.muted; ctx.lineWidth = 1
+  ctx.strokeRect(plot.x + 0.5, plot.y + 0.5, plot.w - 1, plot.h - 1)
+  ctx.textBaseline = 'top'
+  const xt = axisTicks(xRange[0], xRange[1], 5)
+  for (const v of xt) {
+    const sx = geom.screenX ? geom.screenX(v) : geom.sx(v)
+    if (sx < plot.x - 0.5 || sx > plot.x + plot.w + 0.5) continue
+    ctx.beginPath(); ctx.moveTo(Math.round(sx) + 0.5, plot.y + plot.h); ctx.lineTo(Math.round(sx) + 0.5, plot.y + plot.h + 4); ctx.stroke()
+    ctx.textAlign = 'center'; ctx.fillText(axisLabel(v), sx, plot.y + plot.h + 7)
+  }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
+  const yt = axisTicks(yRange[0], yRange[1], 4)
+  for (const v of yt) {
+    const sy = geom.screenY ? geom.screenY(v) : geom.sy(v)
+    if (sy < plot.y - 0.5 || sy > plot.y + plot.h + 0.5) continue
+    ctx.beginPath(); ctx.moveTo(plot.x - 4, Math.round(sy) + 0.5); ctx.lineTo(plot.x, Math.round(sy) + 0.5); ctx.stroke()
+    ctx.fillText(axisLabel(v), plot.x - 6, sy)
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'
+  ctx.fillText(xLabel, plot.x + plot.w / 2, plot.y + plot.h + 23)
+  ctx.save(); ctx.translate(plot.x - 36, plot.y + plot.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(yLabel, 0, 0); ctx.restore()
+  ctx.restore()
+}
+function plotPad(w) { return w < 390 ? { l: 44, r: 8, t: 14, b: 78 } : { l: 54, r: 14, t: 16, b: 66 } }
+function drawColorbar(ctx, t, geom, field, min, max, h) {
+  const plot = geom.plot
+  const barW = Math.max(70, Math.min(190, plot.w * 0.52))
+  const barX = plot.x + Math.min(72, Math.max(36, plot.w * 0.28))
+  const barY = h - 22
+  const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0)
+  for (let i = 0; i <= 8; i++) { const c = cmapDiv(i / 8); grad.addColorStop(i / 8, `rgb(${c[0]},${c[1]},${c[2]})`) }
+  ctx.save()
+  ctx.fillStyle = grad; ctx.fillRect(barX, barY, barW, 7)
+  ctx.strokeStyle = t.axis; ctx.lineWidth = 1; ctx.strokeRect(barX + 0.5, barY + 0.5, Math.round(barW) - 1, 6)
+  ctx.font = `10px ${MONO}`; ctx.fillStyle = t.muted
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(`${field} [V/m]`, plot.x, barY + 3.5)
+  ctx.font = `9.5px ${MONO}`; ctx.textBaseline = 'bottom'
+  ctx.textAlign = 'left'; ctx.fillText(fmtSig(min, 3), barX, barY - 2)
+  ctx.textAlign = 'right'; ctx.fillText(fmtSig(max, 3), barX + barW, barY - 2)
+  ctx.restore()
+}
+function drawGrid(runtime, t) {
+  const r = runtime.result; const g = ensureGridData(r); const canvas = runtime.canvas
+  const w = canvas.clientWidth; const h = canvas.clientHeight; if (!w || !h) return
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
+  const ctx = canvas.getContext('2d'); if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const theme = THEMES[state.theme]
+  const view = runtime.view
+  const pad = plotPad(w)
+  const plot = { x: pad.l, y: pad.t, w: Math.max(10, w - pad.l - pad.r), h: Math.max(10, h - pad.t - pad.b) }
+  const base = Math.min(plot.w, plot.h) / 26
+  const scale = base * view.zoom
+  const cx = plot.x + plot.w / 2 + view.panX
+  const cy = plot.y + plot.h / 2 + view.panY
+  const screenX = (x) => cx + x * scale
+  const screenY = (z) => cy - z * scale
+  const worldX = (sx) => (sx - cx) / scale
+  const worldY = (sy) => -(sy - cy) / scale
+  const geom = { plot, screenX, screenY, worldX, worldY, kind: 'grid' }
+  runtime.geom = geom
+  ctx.fillStyle = t.plot; ctx.fillRect(0, 0, w, h)
+  ctx.save(); ctx.beginPath(); ctx.rect(plot.x, plot.y, plot.w, plot.h); ctx.clip()
+  const raster = ensureGridRaster(r)
+  const x0 = screenX(-12); const x1 = screenX(12); const y0 = screenY(12); const y1 = screenY(-12)
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(raster, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0))
+  ctx.restore()
+  const visX = [worldX(plot.x), worldX(plot.x + plot.w)]
+  const visY = [worldY(plot.y + plot.h), worldY(plot.y)]
+  drawAxes(ctx, t, runtime, visX, visY, `${(r.axes || ['x', 'z'])[0]} [µm]`, `${(r.axes || ['x', 'z'])[1]} [µm]`, w, h)
+  drawColorbar(ctx, t, geom, r.field || 'Ez', g.min, g.max, h)
+  const probe = runtime.probe
+  if (probe && probe.type === 'grid') {
+    ctx.save(); ctx.beginPath(); ctx.rect(plot.x, plot.y, plot.w, plot.h); ctx.clip()
+    ctx.strokeStyle = t.accent; ctx.globalAlpha = 0.65; ctx.setLineDash([3, 3]); ctx.lineWidth = 1
+    ctx.beginPath(); ctx.moveTo(probe.sx + 0.5, plot.y); ctx.lineTo(probe.sx + 0.5, plot.y + plot.h); ctx.moveTo(plot.x, probe.sy + 0.5); ctx.lineTo(plot.x + plot.w, probe.sy + 0.5); ctx.stroke(); ctx.restore()
+    ctx.fillStyle = t.accent; ctx.strokeStyle = t.plot; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(probe.sx, probe.sy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+  }
+}
+function probeGrid(runtime, mx, my) {
+  const geom = runtime.geom; if (!geom) return null
+  const plot = geom.plot
+  if (mx < plot.x || mx > plot.x + plot.w || my < plot.y || my > plot.y + plot.h) return null
+  const wx = geom.worldX(mx); const wz = geom.worldY(my)
+  if (wx < -12 || wx > 12 || wz < -12 || wz > 12) return null
+  const g = ensureGridData(runtime.result); const n = g.n
+  const ix = clamp(Math.floor((wx + 12) / 24 * n), 0, n - 1)
+  const iz = clamp(Math.floor((wz + 12) / 24 * n), 0, n - 1)
+  const value = g.vals[iz * n + ix]
+  return { type: 'grid', value, x: wx, z: wz, ix, iz, sx: mx, sy: my }
+}
+function drawScatterLike(runtime, t, cfg) {
+  const canvas = runtime.canvas; const w = canvas.clientWidth; const h = canvas.clientHeight; if (!w || !h) return
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
+  const ctx = canvas.getContext('2d'); if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const view = runtime.view
+  const pad = plotPad(w)
+  const plot = { x: pad.l, y: pad.t, w: Math.max(10, w - pad.l - pad.r), h: Math.max(10, h - pad.t - pad.b) }
+  const base = Math.min(plot.w / (cfg.xmax - cfg.xmin), plot.h / (cfg.ymax - cfg.ymin))
+  const scale = base * view.zoom
+  const wcx = (cfg.xmin + cfg.xmax) / 2; const wcy = (cfg.ymin + cfg.ymax) / 2
+  const cx = plot.x + plot.w / 2 - wcx * scale + view.panX
+  const cy = plot.y + plot.h / 2 + wcy * scale + view.panY
+  const screenX = (x) => cx + x * scale
+  const screenY = (y) => cy - y * scale
+  const worldX = (sx) => (sx - cx) / scale
+  const worldY = (sy) => (cy - sy) / scale
+  const geom = { plot, screenX, screenY, worldX, worldY, kind: cfg.kind, scale }
+  runtime.geom = geom
+  ctx.fillStyle = t.plot; ctx.fillRect(0, 0, w, h)
+  const visX = [worldX(plot.x), worldX(plot.x + plot.w)]
+  const visY = [worldY(plot.y + plot.h), worldY(plot.y)]
+  const xTicks = axisTicks(visX[0], visX[1], 5); const yTicks = axisTicks(visY[0], visY[1], 4)
+  ctx.save(); ctx.beginPath(); ctx.rect(plot.x, plot.y, plot.w, plot.h); ctx.clip()
+  ctx.strokeStyle = t.grid; ctx.lineWidth = 1
+  for (const v of xTicks) { const sx = Math.round(screenX(v)) + 0.5; ctx.beginPath(); ctx.moveTo(sx, plot.y); ctx.lineTo(sx, plot.y + plot.h); ctx.stroke() }
+  for (const v of yTicks) { const sy = Math.round(screenY(v)) + 0.5; ctx.beginPath(); ctx.moveTo(plot.x, sy); ctx.lineTo(plot.x + plot.w, sy); ctx.stroke() }
+  ctx.strokeStyle = t.axis; ctx.setLineDash([2, 4]);
+  if (visX[0] < 0 && visX[1] > 0) { const zx = Math.round(screenX(0)) + 0.5; ctx.beginPath(); ctx.moveTo(zx, plot.y); ctx.lineTo(zx, plot.y + plot.h); ctx.stroke() }
+  if (visY[0] < 0 && visY[1] > 0) { const zy = Math.round(screenY(0)) + 0.5; ctx.beginPath(); ctx.moveTo(plot.x, zy); ctx.lineTo(plot.x + plot.w, zy); ctx.stroke() }
+  ctx.setLineDash([])
+  if (cfg.kind === 'points') {
+    const pdata = runtime.result._points
+    const ps = Number(runtime.result.display.params.pointSize) || 2
+    ctx.fillStyle = t.accent
+    for (let i = 0; i < pdata.total; i++) {
+      const sx = screenX(pdata.pts[i * 2]); const sy = screenY(pdata.pts[i * 2 + 1])
+      if (sx < plot.x - ps || sx > plot.x + plot.w + ps || sy < plot.y - ps || sy > plot.y + plot.h + ps) continue
+      ctx.fillRect(sx - ps / 2, sy - ps / 2, ps, ps)
+    }
+  } else {
+    const pts = cfg.points
+    const ps = Number(runtime.result.display.params.pointSize) || 3
+    ctx.fillStyle = t.accent
+    for (const p of pts) {
+      const sx = screenX(p[0]); const sy = screenY(p[1])
+      if (sx < plot.x - ps || sx > plot.x + plot.w + ps || sy < plot.y - ps || sy > plot.y + plot.h + ps) continue
+      ctx.beginPath(); ctx.arc(sx, sy, ps / 2, 0, Math.PI * 2); ctx.fill()
+    }
+  }
+  if (runtime.probe) {
+    const p = runtime.probe
+    ctx.strokeStyle = t.accent; ctx.lineWidth = 1.5
+    ctx.beginPath(); ctx.arc(p.sx, p.sy, 5.5, 0, Math.PI * 2); ctx.stroke()
+  }
+  ctx.restore()
+  drawAxes(ctx, t, runtime, visX, visY, cfg.xLabel, cfg.yLabel, w, h)
+  ctx.save(); ctx.font = `10px ${MONO}`; ctx.fillStyle = t.muted; ctx.textBaseline = 'top'; ctx.textAlign = 'left'
+  ctx.fillText(cfg.title, plot.x + 8, plot.y + 6)
+  ctx.restore()
+}
+function drawPoints(runtime, t) {
+  const p = runtime.result._points; if (!p) return
+  drawScatterLike(runtime, t, { kind: 'points', xmin: -p.half, xmax: p.half, ymin: -p.half, ymax: p.half, xLabel: 'x [µm]', yLabel: 'y [µm]', title: `有效 ${p.valid} / 共 ${p.total} · 点径 ${Number(runtime.result.display.params.pointSize) || 2} px` })
+}
+function probePoints(runtime, mx, my) {
+  const geom = runtime.geom; if (!geom) return null
+  const pdata = runtime.result._points; let best = null; let bestD = 19 * 19
+  for (let i = 0; i < pdata.total; i++) {
+    const sx = geom.screenX(pdata.pts[i * 2]); const sy = geom.screenY(pdata.pts[i * 2 + 1])
+    const dx = sx - mx; const dy = sy - my; const d = dx * dx + dy * dy
+    if (d < bestD) { bestD = d; best = { type: 'points', x: pdata.pts[i * 2], y: pdata.pts[i * 2 + 1], index: i, sx, sy } }
+  }
+  return best
+}
+function tableScatterConfig(r) {
+  const rows = r.data.rows || []
+  const xs = rows.map((row) => Number(row[0])); const ys = rows.map((row) => Number(row[1]))
+  let xmin = Math.min(...xs); let xmax = Math.max(...xs); let ymin = Math.min(...ys); let ymax = Math.max(...ys)
+  if (xmin === xmax) { xmin -= 1; xmax += 1 }
+  if (ymin === ymax) { ymin -= 1; ymax += 1 }
+  const padX = (xmax - xmin) * 0.18; const padY = (ymax - ymin) * 0.18
+  const cols = r.data.columns || ['x', 'y']
+  return { kind: 'table', xmin: xmin - padX, xmax: xmax + padX, ymin: ymin - padY, ymax: ymax + padY, points: rows.map((row) => [Number(row[0]), Number(row[1])]), xLabel: `${cols[0] || 'x'}`, yLabel: `${cols[1] || 'y'}`, title: `${rows.length} 行 · 合成表${r.derivedFrom ? ' · 派生' : ''} · 点径 ${Number(r.display.params.pointSize) || 3} px` }
+}
+function drawTable(runtime, t) { drawScatterLike(runtime, t, tableScatterConfig(runtime.result)) }
+function probeTable(runtime, mx, my) {
+  const geom = runtime.geom; if (!geom) return null
+  const rows = runtime.result.data.rows || []; let best = null; let bestD = 22 * 22
+  rows.forEach((row, i) => {
+    const sx = geom.screenX(Number(row[0])); const sy = geom.screenY(Number(row[1]))
+    const dx = sx - mx; const dy = sy - my; const d = dx * dx + dy * dy
+    if (d < bestD) { bestD = d; best = { type: 'table', x: Number(row[0]), y: Number(row[1]), index: i, sx, sy } }
+  })
+  return best
+}
+function makeCanvasRuntime(paneIndex, canvas, r) {
+  const pane = state.panes[paneIndex]
+  const kind = displayKind(r)
+  let view = pane.viewByResult.get(r.id)
+  if (!view) { view = { zoom: 1, panX: 0, panY: 0 }; pane.viewByResult.set(r.id, view) }
+  let drag = null
+  const runtime = { paneIndex, canvas, result: r, kind, view, probe: pane.probe, redraw: null, geom: null, probeAt: null }
+  runtime.redraw = () => {
+    if (!document.body.contains(canvas)) return
+    const t = THEMES[state.theme]
+    if (kind === 'grid') drawGrid(runtime, t)
+    else if (kind === 'points') drawPoints(runtime, t)
+    else if (kind === 'table') drawTable(runtime, t)
+  }
+  runtime.probeAt = (mx, my) => {
+    if (kind === 'grid') return probeGrid(runtime, mx, my)
+    if (kind === 'points') return probePoints(runtime, mx, my)
+    if (kind === 'table') return probeTable(runtime, mx, my)
+    return null
+  }
+  const setProbe = (probe) => {
+    const same = JSON.stringify(pane.probe) === JSON.stringify(probe)
+    if (same) return
+    pane.probe = probe; runtime.probe = probe
+    runtime.redraw()
+    if (runtime.paneIndex === state.activePane) scheduleInspector()
+  }
+  canvas.style.cursor = 'crosshair'
+  canvas.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect(); const mx = e.clientX - rect.left; const my = e.clientY - rect.top
+    if (drag) {
+      view.panX = drag.panX + (e.clientX - drag.x); view.panY = drag.panY + (e.clientY - drag.y)
+      runtime.redraw(); setProbe(null); return
+    }
+    const probe = runtime.probeAt(mx, my)
+    setProbe(probe)
+  })
+  canvas.addEventListener('pointerleave', () => { if (!drag) setProbe(null) })
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return
+    if (state.activePane !== runtime.paneIndex) setActivePane(runtime.paneIndex)
+    drag = { x: e.clientX, y: e.clientY, panX: view.panX, panY: view.panY }
+    canvas.classList.add('dragging')
+    try { canvas.setPointerCapture(e.pointerId) } catch { /* optional */ }
+    e.preventDefault()
+  })
+  const endDrag = () => { if (!drag) return; drag = null; canvas.classList.remove('dragging') }
+  canvas.addEventListener('pointerup', endDrag)
+  canvas.addEventListener('pointercancel', endDrag)
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault()
+    if (state.activePane !== runtime.paneIndex) setActivePane(runtime.paneIndex)
+    const rect = canvas.getBoundingClientRect(); const mx = e.clientX - rect.left; const my = e.clientY - rect.top
+    const nextZoom = clamp(view.zoom * Math.exp(-e.deltaY * 0.0015), 0.5, 14)
+    const ratio = nextZoom / view.zoom
+    view.panX = mx - (mx - view.panX) * ratio
+    view.panY = my - (my - view.panY) * ratio
+    view.zoom = nextZoom
+    runtime.redraw(); setProbe(null)
+  }, { passive: false })
+  canvas.addEventListener('dblclick', () => { view.zoom = 1; view.panX = 0; view.panY = 0; runtime.redraw(); setProbe(null) })
+  paneRuntime.set(paneIndex, runtime)
+  const ro = new ResizeObserver(() => runtime.redraw())
+  ro.observe(canvas.parentElement); paneObservers.push(ro)
+  requestAnimationFrame(() => runtime.redraw())
+}
+function initPaneRuntime() {
+  figureRuntimes.clear()
+  paneRuntime = new Map()
+  for (const el of $$('[data-pane]', paneGrid)) {
+    const idx = Number(el.dataset.pane)
+    const pane = state.panes[idx]; const r = results.get(pane.resultId); if (!r) continue
+    if (isStatic(r)) {
+      if (el.querySelector('[data-fig-area]')) bindFigureRuntime(idx, r, el)
+    } else if (displayKind(r) !== 'none') {
+      const canvas = el.querySelector('canvas[data-canvas]')
+      if (canvas) makeCanvasRuntime(idx, canvas, r)
+    }
+  }
+}
+function redrawActiveCanvas() {
+  const rt = paneRuntime.get(state.activePane)
+  if (rt) { rt.probe = activePane().probe; rt.redraw() }
+}
+
+/* ------------------------------ set active pane / selection ------------------------------ */
+function setActivePane(i) {
+  if (state.activePane === i) return
+  state.activePane = i
+  state.menu = null
+  $$('[data-pane]', paneGrid).forEach((el) => el.classList.toggle('active', Number(el.dataset.pane) === i))
+  renderTree(); renderResultBar(); renderInspector(); renderMenus()
+}
+function selectResult(id) {
+  if (!results.has(id)) return
+  const existing = state.panes.findIndex((p) => p.resultId === id)
+  if (existing >= 0) {
+    state.activePane = existing
+    renderAll()
+    return
+  }
+  const pane = state.panes[state.activePane]
+  const old = results.get(pane.resultId)
+  if (old && isStatic(old)) saveFigureVisual(pane)
+  pane.resultId = id
+  pane.probe = null
+  renderAll()
+}
+function addPane(resultId) {
+  if (!results.has(resultId)) return
+  const existing = state.panes.findIndex((p) => p.resultId === resultId)
+  if (existing >= 0) { state.activePane = existing; state.menu = null; renderAll(); return }
+  if (state.panes.length >= 4) { state.menu = null; renderMenus(); toast('最多同时 4 个子栏'); return }
+  state.panes.push(newPane(resultId))
+  state.activePane = state.panes.length - 1
+  state.menu = null
+  renderAll()
+  toast(`已添加子栏 ${state.panes.length} / 4`)
+}
+function closePane(i) {
+  if (state.panes.length <= 1) return
+  state.panes.splice(i, 1)
+  if (state.activePane >= state.panes.length) state.activePane = state.panes.length - 1
+  else if (state.activePane >= i) state.activePane = Math.max(0, state.activePane - 1)
+  renderAll()
+}
+function applyRenderer(paneIdx, idVersion) {
+  const pane = state.panes[paneIdx]; if (!pane) return
+  const r = results.get(pane.resultId)
+  const [id, version] = idVersion.split('@')
+  const ren = rendererById(id); if (!ren || ren.version !== version) return
+  if (!rendererAvailability(r, ren).available) return
+  state.activePane = paneIdx
+  if (r.display && r.display.renderer && r.display.renderer.id === ren.id && r.display.renderer.version === ren.version) {
+    state.menu = null; renderAll(); return
+  }
+  const params = {}
+  for (const p of ren.params) params[p.key] = p.default
+  r.display = { renderer: { id: ren.id, version: ren.version }, params }
+  state.menu = null
+  renderAll()
+  toast(`展示方式：${ren.title} (${ren.id}@${ren.version})`)
+}
+
+/* ------------------------------ derived processing ------------------------------ */
+function showPostError(card, msg) {
+  const err = card.querySelector('.pd-error'); if (err) err.textContent = msg
+}
+function validateProcessor(proc, card) {
+  const vals = {}
+  for (const f of proc.fields) {
+    const input = card.querySelector(`[data-field="${f.key}"]`)
+    const raw = input ? input.value : String(f.default ?? '')
+    if (f.type === 'number') {
+      const n = Number(raw)
+      if (raw === '' || !Number.isFinite(n)) return { error: `${f.label} 需要数字` }
+      vals[f.key] = n
+    } else if (f.type === 'text') {
+      const s = String(raw).trim()
+      if (!s) return { error: `${f.label} 不能为空` }
+      if (f.pattern && !f.pattern.test(s)) return { error: `${f.label} 格式不合法${f.hint ? '（' + f.hint + '）' : ''}` }
+      vals[f.key] = s
+    } else {
+      vals[f.key] = String(raw)
+      if (f.type === 'select' && !f.options.some(([v]) => v === vals[f.key])) return { error: `${f.label} 取值不在服务 schema 内` }
+    }
+  }
+  return { vals }
+}
+function deriveFromProcessor(result, proc, vals) {
+  const ts = proc.id === 'test.rename-columns'
+  let def
+  if (proc.id === 'field.slice') {
+    const unitScale = { m: 1, mm: 1e-3, um: 1e-6 }[vals.positionUnit] || 1
+    const posMeters = vals.positionValue * unitScale
+    const axesByPlane = { y: ['x', 'z'], xz: ['x', 'z'], x: ['y', 'z'], yz: ['y', 'z'], z: ['x', 'y'], xy: ['x', 'y'] }
+    const id = 'r-derived-' + (++state.derivedCount)
+    const warnings = []
+    if ((vals.plane === 'y' || vals.plane === 'xz') && posMeters === 0) warnings.push('PLANE_SNAPPED: the requested y = 0 m became the nearest cell centre 1.25e-7 m (synthetic preview note).')
+    def = {
+      id, kind: 'native_view', type: 'grid', state: 'ok', title: `${vals.field} slice, ${vals.plane} = ${fmtSig(posMeters)} m`,
+      field: vals.field, plane: vals.plane, axes: axesByPlane[vals.plane] || ['x', 'z'], seedKey: `${vals.field}|${vals.plane}|${posMeters}`,
+      sourceId: result.sourceId, sourceRef: result.sourceRef, sourceLabel: result.sourceLabel, sourceVersion: result.sourceVersion, sourceHash: result.sourceHash,
+      display: { renderer: { id: 'plot.heatmap', version: '1.0.0' }, params: {} }, warnings,
+      derivedFrom: result.id, derivation: `${proc.id}@${proc.version} · field=${vals.field} · plane=${vals.plane} · position=${vals.positionValue} ${vals.positionUnit}`
+    }
+  } else if (proc.id === 'screen.xy') {
+    const id = 'r-derived-' + (++state.derivedCount)
+    def = {
+      id, kind: 'native_view', type: 'points', state: 'ok', title: 'Screen spot at z = 0.5 m', axes: ['x', 'y'], screen_z_m: 0.5,
+      seedKey: `screen|${vals.screenRef || 'default'}`, sourceId: result.sourceId, sourceRef: result.sourceRef, sourceLabel: result.sourceLabel, sourceVersion: result.sourceVersion, sourceHash: result.sourceHash,
+      display: { renderer: { id: 'plot.scatter', version: '1.0.0' }, params: { pointSize: 2 } }, warnings: [],
+      derivedFrom: result.id, derivation: `${proc.id}@${proc.version}${vals.screenRef ? ' · screenRef=' + vals.screenRef : ' · 默认屏'}`
+    }
+  } else if (proc.id === 'test.rename-columns') {
+    const id = 'res-derived-' + (++state.derivedCount)
+    const cols = result.data.columns.map((c) => vals.prefix + c)
+    def = {
+      id, kind: 'result', type: 'table', state: 'ok', title: `${vals.prefix}table`,
+      sourceId: result.sourceId, sourceRef: result.sourceRef, sourceLabel: result.sourceLabel, sourceVersion: result.sourceVersion, sourceHash: result.sourceHash,
+      data: { columns: cols, rows: result.data.rows.map((row) => row.slice()) }, readings: { rows: result.data.rows.length, columns: cols.join(', ') },
+      display: { renderer: { id: 'test.table.scatter', version: '1.0.0' }, params: { pointSize: 3 } },
+      warnings: ['测试提供方：仅重命名合成表列，不新增物理算法。'],
+      derivedFrom: result.id, derivation: `${proc.id}@${proc.version} · prefix=${vals.prefix}`
+    }
+  } else return null
+  const created = putResult(def)
+  if (def.type === 'grid') { ensureGridData(created); created.readings = readingsForGrid(created) }
+  else if (def.type === 'points') { ensurePointsData(created); created.readings = readingsForPoints(created) }
+  else if (def.type === 'table') { created.readings = readingsForTable(created) }
+  const src = sourceById(created.sourceId)
+  if (src) { src.resultIds.unshift(created.id); state.expanded.add(src.id) }
+  return created
+}
+
+/* ------------------------------ postprocess modal ------------------------------ */
+function fieldHtml(f) {
+  if (f.type === 'select') {
+    return `<label class="pd-field"><span>${esc(f.label)}</span><select class="field" data-field="${esc(f.key)}">${f.options.map(([v, label]) => `<option value="${esc(v)}"${String(f.default) === String(v) ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></label>`
+  }
+  if (f.type === 'number') {
+    return `<label class="pd-field"><span>${esc(f.label)}</span><input type="number" data-field="${esc(f.key)}" value="${esc(f.default)}" step="${esc(f.step || 'any')}"></label>`
+  }
+  return `<label class="pd-field"><span>${esc(f.label)}${f.hint ? ` · ${esc(f.hint)}` : ''}</span><input class="field" type="text" data-field="${esc(f.key)}" value="${esc(f.default)}" placeholder="${esc(f.placeholder || '')}"></label>`
+}
+function renderPostModal(paneIndex) {
+  const result = results.get(state.panes[paneIndex].resultId)
+  state.postPaneIndex = paneIndex; state.postResultId = result.id
+  postSub.textContent = `${result.title} · ${result.id} · ${kindLabel(result)}`
+  if (isStatic(result)) {
+    postBody.innerHTML = `<div class="pd-static-note"><strong>静态图片只提供图片查看。</strong><br>不提供物理读数、数值处理或派生结果，因此「后处理…」下没有可运行的服务；也不会显示未安装或规划中的菜单项。<br><br>请选择左侧的<strong>原生视图</strong>（WarpX 切片 / GPT 屏斑）或<strong>Synthetic table</strong> Result 体验「后处理…」。后处理运行后会生成带来源与版本的派生结果，原结果保持不变。</div>`
+    postNote.textContent = '静态图片禁用数值后处理。'
+    return
+  }
+  const avail = []; const unavail = []
+  for (const proc of PROCESSORS) {
+    const av = processorAvailability(result, proc)
+    if (av.available) avail.push({ proc, av }); else unavail.push({ proc, av })
+  }
+  let html = `<p class="pd-intro">选择一个 processor 并填写参数；运行会生成带派生来源的新 Result，并在当前子栏打开；原结果不修改。静态图不显示任何后处理。只列已安装服务。</p>`
+  if (avail.length) {
+    html += `<div class="pd-section-title">可运行（${avail.length}）</div>`
+    for (const { proc, av } of avail) {
+      const inputText = av.context === 'result'
+        ? `作用于当前结果 ${result.id}（${result.type}）`
+        : `作用于关联来源 ${av.source ? av.source.ref : result.sourceRef}（${av.source ? av.source.capability : '—'}）`
+      html += `<div class="pd-proc" data-proc="${esc(proc.id)}"><div class="pd-proc-head"><div class="pd-main"><div class="pd-label">${esc(proc.title)} ${proc.provider ? `<span class="pm-badge">${esc(proc.provider)}</span>` : ''} <span class="pm-badge">${esc(proc.id)}@${esc(proc.version)}</span></div><div class="pd-desc">${esc(proc.desc)}</div></div><span class="pd-status">${av.context === 'result' ? '当前结果' : '关联来源'}</span></div><div class="pd-ctx">输入：${esc(inputText)}</div><div class="pd-fields">${proc.fields.map(fieldHtml).join('')}</div><div class="pd-run-row"><span class="pd-error" role="alert"></span><button class="btn primary" type="button" data-run-proc="${esc(proc.id)}">运行并生成派生结果</button></div></div>`
+    }
+  } else {
+    html += `<div class="pd-empty">当前输入没有可运行的后处理服务。${unavail.length ? '下面的已安装 processor 与当前结果/关联来源能力不匹配。' : ''}</div>`
+  }
+  if (unavail.length) {
+    html += `<div class="pd-section-title">已安装，但当前不适用（${unavail.length}）</div><div class="pd-unavail">`
+    for (const { proc, av } of unavail) {
+      html += `<div class="pd-unavail-item"><div class="pd-label">${esc(proc.title)} <span class="pm-badge">${esc(av.reason)}</span> <span class="pm-badge">${esc(proc.id)}@${esc(proc.version)}</span></div><div class="pd-desc">${esc(proc.desc)}<br>${esc(av.message)}</div></div>`
+    }
+    html += `</div>`
+  }
+  postBody.innerHTML = html
+  postNote.textContent = '运行成功后自动打开派生结果；原结果保留。仅显示已安装服务。'
+}
+function openPostModal(paneIndex) {
+  if (state.activePane !== paneIndex) setActivePane(paneIndex)
+  state.menu = null; renderMenus()
+  state.helpOpen = false; renderHelp()
+  renderPostModal(paneIndex)
+  state.postOpen = true
+  postScrim.hidden = false
+  requestAnimationFrame(() => { try { postDialog.focus() } catch { /* optional */ } })
+}
+function closePostModal() {
+  state.postOpen = false
+  postScrim.hidden = true
+}
+function runProcessorFromModal(btn) {
+  const card = btn.closest('.pd-proc'); if (!card) return
+  const proc = processorById(card.dataset.proc); if (!proc) return
+  const result = results.get(state.postResultId); if (!result) return
+  const v = validateProcessor(proc, card)
+  if (v.error) { showPostError(card, v.error); const inp = card.querySelector('[data-field]'); if (inp) inp.focus(); return }
+  const av = processorAvailability(result, proc)
+  if (!av.available) { showPostError(card, av.message); return }
+  const created = deriveFromProcessor(result, proc, v.vals)
+  if (!created) { showPostError(card, '服务没有返回结果'); return }
+  const paneIdx = state.postPaneIndex
+  closePostModal()
+  state.activePane = paneIdx
+  selectResult(created.id)
+  toast(`已生成派生结果：${created.title} (${created.id})`)
+}
+
+/* ------------------------------ toast / shortcuts ------------------------------ */
+let toastTimer = null
+function toast(msg) {
+  toastEl.textContent = msg
+  toastEl.classList.add('on')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2600)
+}
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark'
+  renderAll()
+}
+function toggleMode() {
+  if (window.innerWidth < 900) return
+  state.modeDocked = !state.modeDocked
+  renderAll()
+}
+function resetActiveView() {
+  const rt = paneRuntime.get(state.activePane)
+  if (rt) { rt.view.zoom = 1; rt.view.panX = 0; rt.view.panY = 0; rt.probe = null; activePane().probe = null; rt.redraw(); renderInspector(); return }
+  const fr = figureRuntimes.get(state.activePane)
+  if (fr) { fr.fit() }
+}
+function handleKey(e) {
+  const tag = (e.target && e.target.tagName || '').toLowerCase()
+  const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)
+  if (e.key === 'Escape') {
+    if (state.postOpen) { closePostModal(); e.preventDefault(); return }
+    if (state.menu) { closeMenu(); e.preventDefault(); return }
+    if (state.helpOpen) { state.helpOpen = false; renderHelp(); e.preventDefault(); return }
+    return
+  }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return
+  if (state.postOpen) return
+  if (e.key === 't' || e.key === 'T') { toggleTheme(); e.preventDefault(); return }
+  if (e.key === 'm' || e.key === 'M') { toggleMode(); e.preventDefault(); return }
+  if (e.key === '?' || e.key === 'h' || e.key === 'H') { state.helpOpen = !state.helpOpen; state.menu = null; renderMenus(); renderHelp(); e.preventDefault(); return }
+  if (e.key === 'd' || e.key === 'D') {
+    const btn = $(`[data-open-display][data-pane-idx="${state.activePane}"]`); if (btn) { if (state.menu && state.menu.type === 'display' && state.menu.paneIndex === state.activePane) closeMenu(); else openMenu('display', state.activePane, btn) }
+    e.preventDefault(); return
+  }
+  if (e.key === 'p' || e.key === 'P') { openPostModal(state.activePane); e.preventDefault(); return }
+  if (e.key === 'r' || e.key === 'R') { resetActiveView(); e.preventDefault(); return }
+  if (e.key >= '1' && e.key <= '9') {
+    const flat = []
+    for (const src of sources) for (const id of src.resultIds) if (results.has(id)) flat.push(id)
+    const id = flat[Number(e.key) - 1]
+    if (id) { selectResult(id); e.preventDefault() }
+  }
+}
+
+/* ------------------------------ global click delegation ------------------------------ */
+document.addEventListener('click', (e) => {
+  const target = e.target instanceof Element ? e.target : null
+  if (!target) return
+  if (target.id === 'post-scrim' || target.closest('#post-close') || target.closest('#post-x')) {
+    closePostModal(); return
+  }
+  if (target.closest('#btn-theme')) { toggleTheme(); return }
+  if (target.closest('#btn-mode') || target.closest('#btn-host-full')) { toggleMode(); return }
+  if (target.closest('#btn-help')) { state.helpOpen = !state.helpOpen; state.menu = null; renderMenus(); renderHelp(); return }
+  if (target.closest('#help-close')) { state.helpOpen = false; renderHelp(); return }
+  if (state.postOpen) return
+  if (target.closest('#popmenu')) {
+    const apply = target.closest('[data-apply-renderer]')
+    if (apply) {
+      const paneIdx = state.menu ? state.menu.paneIndex : state.activePane
+      applyRenderer(paneIdx, apply.dataset.applyRenderer)
+      return
+    }
+    const add = target.closest('[data-add-result]')
+    if (add) { addPane(add.dataset.addResult); return }
+    return
+  }
+  const treeAll = target.closest('[data-tree-all]')
+  if (treeAll) {
+    if (treeAll.dataset.treeAll === 'collapse') state.expanded = new Set(); else state.expanded = new Set(sources.map((s) => s.id))
+    renderTree(); return
+  }
+  const twisty = target.closest('[data-twisty]')
+  if (twisty) {
+    const sid = twisty.dataset.twisty
+    if (state.expanded.has(sid)) state.expanded.delete(sid); else state.expanded.add(sid)
+    renderTree(); return
+  }
+  const sourceBtn = target.closest('[data-source]')
+  if (sourceBtn) {
+    const src = sourceById(sourceBtn.dataset.source)
+    if (src && src.resultIds.length) { selectResult(src.resultIds[0]) }
+    return
+  }
+  const resBtn = target.closest('[data-res]')
+  if (resBtn) { selectResult(resBtn.dataset.res); return }
+  const closePaneBtn = target.closest('[data-pane-close]')
+  if (closePaneBtn) { closePane(Number(closePaneBtn.dataset.paneClose)); return }
+  const openDisplay = target.closest('[data-open-display]')
+  if (openDisplay) {
+    const idx = Number(openDisplay.dataset.paneIdx ?? openDisplay.closest('[data-pane]')?.dataset.pane ?? state.activePane)
+    if (state.activePane !== idx) setActivePane(idx)
+    if (state.menu && state.menu.type === 'display' && state.menu.paneIndex === idx) { closeMenu(); return }
+    openMenu('display', idx, openDisplay); return
+  }
+  const openPost = target.closest('[data-open-post]')
+  if (openPost) {
+    const idx = Number(openPost.dataset.openPost ?? openPost.closest('[data-pane]')?.dataset.pane ?? state.activePane)
+    openPostModal(idx); return
+  }
+  const openAdd = target.closest('[data-open-addpane]')
+  if (openAdd) {
+    if (state.menu && state.menu.type === 'add') closeMenu(); else openMenu('add', state.activePane, openAdd)
+    return
+  }
+  const gridCell = target.closest('[data-grid-cell]')
+  if (gridCell) {
+    const idx = Number(gridCell.dataset.paneIdx); const cell = Number(gridCell.dataset.gridCell)
+    state.activePane = idx
+    const pane = state.panes[idx]; const r = results.get(pane.resultId); const visual = ensureFigureVisual(pane, r)
+    if (figureIndex(visual, r) !== cell) { visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 } }
+    visual.subIndex = cell; visual.singleMode = true; saveFigureVisual(pane); renderAll(); return
+  }
+  const thumb = target.closest('[data-fig-thumb]')
+  if (thumb) {
+    const idx = Number(thumb.dataset.paneIdx); const next = Number(thumb.dataset.figThumb)
+    state.activePane = idx
+    const pane = state.panes[idx]; const r = results.get(pane.resultId); const visual = ensureFigureVisual(pane, r)
+    if (figureIndex(visual, r) !== next) { visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 } }
+    visual.subIndex = next; saveFigureVisual(pane); renderAll(); return
+  }
+  const figAct = target.closest('[data-fig-act]')
+  if (figAct) {
+    const idx = Number(figAct.dataset.paneIdx); const act = figAct.dataset.figAct
+    if (state.activePane !== idx) setActivePane(idx)
+    const fr = figureRuntimes.get(idx); if (!fr) return
+    if (act === 'back') fr.back(); else if (act === 'fit') fr.fit(); else if (act === 'original') fr.original(); else if (act === 'zoomin') fr.zoomBy(1.25); else if (act === 'zoomout') fr.zoomBy(0.8)
+    return
+  }
+  const paneReset = target.closest('[data-pane-reset]')
+  if (paneReset) {
+    const idx = Number(paneReset.dataset.paneReset)
+    if (state.activePane !== idx) setActivePane(idx)
+    resetActiveView(); return
+  }
+  // click outside closes menus / help
+  if (state.menu && !target.closest('#popmenu')) { state.menu = null; renderMenus() }
+  if (state.helpOpen && !target.closest('#help-popover') && !target.closest('#btn-help')) { state.helpOpen = false; renderHelp() }
+})
+
+/* pane activation on pointerdown (before click) */
+paneGrid.addEventListener('pointerdown', (e) => {
+  const paneEl = e.target instanceof Element ? e.target.closest('[data-pane]') : null
+  if (!paneEl) return
+  const idx = Number(paneEl.dataset.pane)
+  if (state.activePane !== idx) setActivePane(idx)
+})
+
+/* inspector parameter inputs (delegated once) */
+inspectorBody.addEventListener('input', (e) => {
+  const input = e.target instanceof Element ? e.target.closest('input[data-param]') : null
+  if (!input) return
+  const r = activeResult(); if (!r || !r.display || !r.display.renderer) return
+  const key = input.dataset.param
+  r.display.params[key] = Number(input.value)
+  const out = document.getElementById('param-out-' + key)
+  const ren = rendererById(r.display.renderer.id)
+  const param = ren && ren.params.find((p) => p.key === key)
+  if (out) out.textContent = String(Number(input.value)) + (param?.unit || '')
+  redrawActiveCanvas()
+})
+/* postprocess modal run buttons (delegated once) */
+postBody.addEventListener('click', (e) => {
+  const btn = e.target instanceof Element ? e.target.closest('[data-run-proc]') : null
+  if (btn) runProcessorFromModal(btn)
+})
+/* result dropdown */
+resultSelect.addEventListener('change', (e) => { if (e.target instanceof HTMLSelectElement) selectResult(e.target.value) })
+
+/* resize (debounced) */
+let resizeTimer = null
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(() => {
+    if (window.innerWidth < 900) state.modeDocked = false
+    renderAll()
+  }, 120)
+})
+
+/* keyboard */
+document.addEventListener('keydown', handleKey)
+
+/* start */
+renderAll()
 })()
+
 </script>
 </body>
 </html>

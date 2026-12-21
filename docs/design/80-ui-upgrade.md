@@ -4,7 +4,7 @@
 > 日期：2026-12-18 · 依 [00 产品](00-product.md) / [30 展示能力](30-workspace-and-ui.md) / [70 交付](70-delivery.md) / [decisions](decisions.md)。
 > 交付物：本计划；[`mock/ui-v2/index-v6.html`](../../mock/ui-v2/index-v6.html)（单文件，合成数据，**不证明宿主集成**）；CST 后处理/交互调研 [`81-cst-postprocessing-and-interaction.md`](81-cst-postprocessing-and-interaction.md)（手册副本在本地 `reference/`，gitignored）。
 
-> R6 起快速视觉预览在 [`mock/r6/index.html`](../../mock/r6/index.html)（同一份也放在 [`mock/ui-v2/index.html`](../../mock/ui-v2/index.html)）；R6 之前的 v6 原型归档在 [`mock/ui-v2/index-v6.html`](../../mock/ui-v2/index-v6.html)。
+> R6 起快速视觉预览沿用本原型的 v6 三栏骨架，在 [`mock/r6/index.html`](../../mock/r6/index.html)（同一份也放在 [`mock/ui-v2/index.html`](../../mock/ui-v2/index.html)）；该页只替换为 R6 已安装服务、真实展示/后处理入口与静态图片只读约束，仍只用于评审、不证明宿主集成。R6 之前的 v6 原型归档在 [`mock/ui-v2/index-v6.html`](../../mock/ui-v2/index-v6.html)。
 > 证据分级沿用仓库约定：文档/契约 < harness < 真机 DOM/像素。mock 截图只属于评审稿证据。
 
 ## 1. 起点与目标
