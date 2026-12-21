@@ -1,24 +1,23 @@
 # dsh-acc-frontend
 
-面向 DSH 的加速器与电子光学仿真结果展示区。插件在 [`plugin/`](plugin/README.md)：一个工具
-`acc_show`，两个预设 `warpx_field_slice`（WarpX plotfile 的场切片）与 `gpt_screen_xy`
-（GPT GDF 的 screen 束斑）。已在真实 DSH 0.3.0-rc.1（web profile）里安装，并由真 Agent 调通
-两条预设（结果 `ok`）。
+面向 DSH 的加速器与电子光学仿真结果展示区，当前插件版本 `0.2.0`。实现位于 [`plugin/`](plugin/README.md)：
 
-看图的地方是 **DSH 右侧栏的「加速器」页签**：读者在右栏「开始」页点卡片才打开，不自动打开、
-不影响别的会话，布局按会话记忆；页签体是完整交互视口（滚轮缩放 / 拖拽平移 / 双击复位 /
-悬停读数 / 结果切换 / 全屏）。独立页 `/acc/view?id=…` 是次入口。实施记录与未证实项见
-[交付计划](docs/design/70-delivery.md)的 12-16 / 12-18 两节。
+- `acc_show`：保留两条兼容预设 `warpx_field_slice`（WarpX plotfile 场切片）与 `gpt_screen_xy`（GPT GDF 屏斑）。
+- `acc_services` / `acc_invoke`：展示与后处理共用的运行时服务目录，按精确 `id@version` 查询、按 schema 参数调用；旧预设映射到同一目录。
+- `acc_publish`：接收已授权环境生成的 PNG 单图与有序图组，真实解码、生成缩略图、不可变存储、幂等重试与版本修订。
+- 看图仍主用 **DSH 右侧栏「加速器」页签**（读者点开，按会话记忆），另有独立页 `/acc/view?id=…`。右栏与独立页共用同一呈现核心，支持单图/图组、缩略图、版本切换、全屏网格缩放平移与原始像素查看。
+
+**R6 已实现**，本地自动化与真实 DSH Web（本地构建 `0.3.0-rc.4-9e7a095`，web profile）验收记录见[服务与成果实施记录](docs/design/84-r6-implementation.md)与[交付计划](docs/design/70-delivery.md)。仍有多项 `HOST_SEAM_BLOCKER`（跨调用者/工作区隔离、宿主管理的成果引用、跨插件提供方、卸载演练等）未证实，见实施记录第 6 节。本仓库只使用合成材料。
 
 ## 开发端从这里开始
 
-**下一版 R6 · 设计与实施计划，尚未实现。** 先读[开发顺序与验收脚本](docs/design/70-delivery.md)，再看[服务注册与图片发布契约](docs/design/83-services-and-figures.md)。
+先读[开发顺序与验收脚本](docs/design/70-delivery.md)，再看[服务注册与图片发布契约](docs/design/83-services-and-figures.md)与[实施记录](docs/design/84-r6-implementation.md)。
 
-1. 统一展示与后处理服务的运行时注册、查询、调用、注销和重启恢复。保留两条 `acc_show` 预设。
-2. 增加 `acc_publish`，接收 Agent 在已授权环境中生成的 PNG 单图与有序图组，支持版本修订。
-3. 在右栏和独立页统一浏览成果，支持缩略图、全屏组图、原图与历史版本。新图到达时保持当前审图位置。
+- 修改前端源 `plugin/web/*` 后运行 `node plugin/build-web.mjs`；`node plugin/build-web.mjs --check` 验证 `client.js` 和 `viewer/index.html` 与源同步。
+- 本地验证：`node tests/contract.mjs`、`node tests/harness.mjs`、`node tests/r6-backend.mjs`（后二者需要示例 Python 环境的 VTK/easygdf/Pillow）。当前通过项数分别为 30、76、177。
+- 真实宿主验证步骤、版本与限制见实施记录第 5-6 节；不要把本地 harness/截图当作多工作区或宿主隔离证据。
 
-当前视口由 Canvas 绘制，参见[设计决策 R5.1 与 R6](docs/design/decisions.md)。本次不新增物理后处理、脚本执行器或快捷交互。下方为较长期的产品方向。
+本次仍不新增物理后处理、脚本执行器、三维重构或快捷交互。下方为较长期的产品方向。
 
 ## 产品方向
 
@@ -32,8 +31,9 @@ Agent 在仿真后调用工具交付专业视图。研究者在常驻三维场�
 |---|---|
 | [00 产品设计](docs/design/00-product.md) | 产品边界、职责与四条审查旅程 |
 | [30 展示能力与前端专题](docs/design/30-workspace-and-ui.md) | 六类视图、束线绘图、操作要求、布局比较与调研任务 |
-| [70 交付计划](docs/design/70-delivery.md) | 下一版任务、依赖、宿主待验证项及历史验收 |
-| [83 服务与成果](docs/design/83-services-and-figures.md) | 注册接口、兼容映射、Agent 发布示例、图组及版本体验 |
+| [70 交付计划](docs/design/70-delivery.md) | R6 任务、验收与历史记录 |
+| [83 服务与成果](docs/design/83-services-and-figures.md) | 注册接口、兼容映射、Agent 发布契约、图组及版本体验 |
+| [84 实施记录](docs/design/84-r6-implementation.md) | R6 模块、上限、测试、真实 DSH 证据与未证实项 |
 | [80 UI 原型](docs/design/80-ui-upgrade.md) | 评审参考，未纳入 R6 的菜单及交互留待以后 |
 | [决策记录](docs/design/decisions.md) | 首轮范围变更与原因 |
 

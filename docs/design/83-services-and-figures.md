@@ -1,6 +1,6 @@
 # 83 展示与后处理服务、图片及图组
 
-2026-12-21 · R6 提案 · [开发顺序](70-delivery.md) · [决策](decisions.md)
+2026-12-21 · R6 契约 · **已实施**（模块、上限、测试与证据见 [84 实施记录](84-r6-implementation.md)） · [开发顺序](70-delivery.md) · [决策](decisions.md)
 
 **目标场景**　研究者正在查看 GPT 束斑。Agent 在已授权的绘图环境中生成四张 PNG，一次发布成 2 × 2 图组。研究者在右栏看缩略图，展开核对原图。Agent 调整字体后交付第二版。研究者仍能回到第一版，原先的束斑也保留在当前会话中。
 
@@ -129,3 +129,14 @@ Agent 自行在 DSH 允许的环境中编写和运行绘图脚本。插件只接
 - **按能力呈现**。原生图保留物理读数和适用参数。静态图只提供图片查看能力，字体、数据轴与曲线样式通过修改上游脚本重新发布。禁用无数据依据的读数和数值处理。切图时标题、版本和画面一起更新，禁止新标题配旧像素。
 
 本轮不做快捷操作、跨图刷选、自动唤醒 Agent、完整分析 DAG、交互式图表脚本或新增物理诊断。原型中的占位菜单不进入正式界面。
+
+
+## 5. 实现落点（2026-12-21）
+
+- 目录与工具：`acc_services(inputRef?)`、`acc_invoke(serviceId, version, inputRef, params)`、`acc_publish(...)`；旧预设 `acc_show` 映射为 `field.slice@1.0.0 + plot.heatmap@1.0.0` 与 `screen.xy@1.0.0 + plot.scatter@1.0.0`。内置 renderer 的 `plot.scatter` 按上面的 JSON 示例提供 `pointSize`（1–12，默认 2）。
+- 目录 handler 只在进程内由可信提供方绑定；`registerProvider` 需要配置批准。注销在调用结束前复核并阻止发布。显式停用按 `id@version` 持久化。
+- 单图/图组发布使用 `artifact://<alias>/<relative png path>`，授权根为配置的 `artifactRoot`；`publicationRef`、`versionRef` 与 `viewRef` 的具体地址格式见 84 第 3 节。`artifactRef` 目前不是宿主管理的 file/artifact service 引用，调用者/工作区身份也未绑定到宿主公开接口，列为 `HOST_SEAM_BLOCKER`。
+- 输入引用接受 `acc://<root>/sources/<id>/v<version>`（来源）与 `acc://results/res-<n>`（结果）；能力由来源 kind 或结果类型映射。没有可用 renderer 的 Result 以 `kind: result` 留在列表并标注预览不可用。
+- HTTP：GET `/acc/api/results`（`limit`/`offset`）、`/acc/api/result/:id`（原生视图、发布版本与 Result）、`/acc/api/result/:id/data`（原生/Result 数据）、`/acc/api/services?inputRef=`、`/acc/api/assets/<pub>/v<ver>/<index>/{original|thumb}`；POST `/acc/api/invoke` 是单独的 handler 路由（宿主 resource 路由只答 GET/HEAD）；`/acc/view?id=` 可打开原生视图、发布版本和 Result 占位页。
+- 共享呈现核心为 `plugin/web/core.js`，生成进 `client.js` 与 `viewer/index.html`；浏览器参数菜单、版本切换、图组列数/占位、缩略图导航、旧项固定与独立页重开均已落地。界面不显示未安装或仅规划的服务，也不把原型占位菜单带入正式界面。
+- 上限数值、PNG 实际解码与缩略图（Pillow）、原子提交/清理、测试清单和真实 DSH 证据全部记录在 [84](84-r6-implementation.md)。未证实的宿主条件仍按第 1 节 `HOST_SEAM_BLOCKER` 处理，未以自报身份或任意路径替代。

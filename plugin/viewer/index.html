@@ -5,579 +5,1271 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>acc · 交互视图</title>
 <style>
+:root {
+  color-scheme: light dark;
+  --acc-bg: #ffffff; --acc-fg: #16181d; --acc-muted: #6b7280; --acc-line: #d6dae1;
+  --acc-panel: #f7f8fa; --acc-accent: #2563eb; --acc-warn-bg: #fff7ed; --acc-warn-fg: #9a3412;
+  --acc-warn-line: #fed7aa; --acc-err: #b91c1c; --acc-ok: #15803d;
+  --dsw-alias-label-primary: var(--acc-fg);
+  --dsw-alias-label-secondary: var(--acc-muted);
+  --dsw-alias-label-error: var(--acc-err);
+  --dsw-alias-border-l2: var(--acc-line);
+  --dsw-alias-link: var(--acc-accent);
+  --dsw-alias-bg-layer-1: var(--acc-bg);
+  --dsw-alias-state-success-primary: var(--acc-ok);
+  --dsw-alias-state-error-primary: var(--acc-err);
+  --dsw-alias-state-warn-primary: var(--acc-warn-fg);
+  --dsw-alias-state-warn-label: var(--acc-warn-fg);
+  --dsw-alias-state-warn-tertiary: var(--acc-warn-bg);
+  --dsw-alias-state-warn-secondary: var(--acc-warn-line);
+}
+@media (prefers-color-scheme: dark) {
   :root {
-    color-scheme: light dark;
-    --bg: #ffffff; --fg: #16181d; --muted: #6b7280; --line: #d6dae1;
-    --panel: #f7f8fa; --accent: #2563eb; --warn-bg: #fff7ed; --warn-fg: #9a3412;
-    --err-bg: #fef2f2; --err-fg: #b91c1c;
+    --acc-bg: #12141a; --acc-fg: #e6e8ee; --acc-muted: #9aa3b2; --acc-line: #333846;
+    --acc-panel: #1a1d25; --acc-accent: #7aa2ff; --acc-warn-bg: #2b1f12; --acc-warn-fg: #fbbf24;
+    --acc-warn-line: #5b3b14; --acc-err: #fca5a5; --acc-ok: #86efac;
   }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#12141a; --fg:#e6e8ee; --muted:#9aa3b2; --line:#333846; --panel:#1a1d25;
-            --warn-bg:#2b1f12; --warn-fg:#fbbf24; --err-bg:#2a1416; --err-fg:#fca5a5; }
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
-  body { font: 13px/1.5 ui-sans-serif, system-ui, "Segoe UI", "Noto Sans SC", sans-serif; display: flex; flex-direction: column; }
-  header { padding: 10px 14px 8px; border-bottom: 1px solid var(--line); }
-  h1 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
-  .meta { color: var(--muted); font-size: 11.5px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
-  .meta code, .readings code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
-  main { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 10px 14px 12px; }
-  .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  canvas { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
-  canvas.dragging { cursor: grabbing; }
-  .toolbar { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--muted); font-size: 11.5px; }
-  .toolbar button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
-  .toolbar button:hover { border-color: var(--accent); color: var(--accent); }
-  aside { width: 258px; flex: none; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
-  .card { border: 1px solid var(--line); border-radius: 4px; background: var(--panel); padding: 8px 10px; }
-  .card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
-  /* the colour bar keeps the field name as written: Ez is not EZ */
-  #legendTitle { text-transform: none; letter-spacing: 0; }
-  .readings { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 11.5px; }
-  .readings dt { color: var(--muted); }
-  .readings dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-  .warn, .err { border-radius: 4px; padding: 6px 9px; font-size: 11.5px; white-space: pre-wrap; }
-  .warn { background: var(--warn-bg); color: var(--warn-fg); }
-  .err { background: var(--err-bg); color: var(--err-fg); }
-  #status { padding: 24px; color: var(--muted); }
-  .hidden { display: none !important; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--acc-bg); color: var(--acc-fg); }
+body { font: 13px/1.45 ui-sans-serif, system-ui, "Segoe UI", "Noto Sans SC", sans-serif; }
+#app { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.acc-header { flex: 0 0 auto; padding: 10px 14px 8px; border-bottom: 1px solid var(--acc-line); display: flex; flex-direction: column; gap: 5px; }
+.acc-title-row { display: flex; align-items: center; gap: 7px; min-width: 0; flex-wrap: wrap; }
+.acc-title { margin: 0; font-size: 14px; font-weight: 600; flex: 1 1 180px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-chip { flex: 0 0 auto; font-size: 10px; line-height: 16px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--acc-line); color: var(--acc-muted); white-space: nowrap; }
+.acc-chip.ok { color: var(--acc-ok); }
+.acc-chip.fail { color: var(--acc-err); }
+.acc-chip.wait { color: var(--acc-warn-fg); }
+.acc-chip.info { color: var(--acc-accent); }
+.acc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11.5px; color: var(--acc-muted); min-width: 0; }
+.acc-meta span { min-width: 0; overflow-wrap: anywhere; }
+.acc-versions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--acc-muted); }
+.acc-version-btn { height: 22px; padding: 0 7px; font-size: 10.5px; border-radius: 4px; border: 1px solid var(--acc-line); background: transparent; color: var(--acc-muted); cursor: pointer; }
+.acc-version-btn.active { color: var(--acc-fg); border-color: var(--acc-accent); font-weight: 600; }
+.acc-version-btn:hover { border-color: var(--acc-accent); }
+.acc-menus { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.acc-menu { position: relative; font-size: 11px; }
+.acc-menu > summary { list-style: none; cursor: pointer; user-select: none; padding: 2px 8px; border: 1px solid var(--acc-line); border-radius: 4px; color: var(--acc-accent); }
+.acc-menu > summary::-webkit-details-marker { display: none; }
+.acc-menu-body { position: absolute; z-index: 6; left: 0; top: 26px; width: 260px; max-height: 310px; overflow-y: auto; padding: 8px; border: 1px solid var(--acc-line); border-radius: 5px; background: var(--acc-bg); box-shadow: 0 2px 12px rgba(0,0,0,0.22); display: flex; flex-direction: column; gap: 7px; }
+.acc-menu-service { display: flex; flex-direction: column; gap: 3px; padding-bottom: 6px; border-bottom: 1px solid var(--acc-line); }
+.acc-menu-service:last-child { border-bottom: 0; }
+.acc-menu-service strong { font-size: 11px; }
+.acc-menu-muted { font-size: 10px; color: var(--acc-muted); line-height: 1.35; }
+.acc-field { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; font-size: 10px; color: var(--acc-muted); }
+.acc-field input[type="text"], .acc-field select, .acc-field input[type="number"] { width: 100%; height: 23px; font-size: 11px; padding: 0 4px; color: var(--acc-fg); background: transparent; border: 1px solid var(--acc-line); border-radius: 4px; }
+.acc-field input[type="range"] { width: 100%; accent-color: var(--acc-accent); }
+.acc-btn { height: 23px; padding: 0 8px; font-size: 11px; color: var(--acc-fg); background: transparent; border: 1px solid var(--acc-line); border-radius: 4px; cursor: pointer; }
+.acc-btn:hover { border-color: var(--acc-accent); color: var(--acc-accent); }
+.acc-btn:disabled { opacity: 0.55; cursor: default; }
+.acc-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; }
+.acc-stage { position: relative; flex: 1 1 auto; min-height: 200px; border: 1px solid var(--acc-line); border-radius: 6px; overflow: hidden; background: var(--acc-panel); display: flex; flex-direction: column; }
+.acc-notice { height: 100%; min-height: 120px; display: flex; align-items: center; justify-content: center; padding: 18px; text-align: center; color: var(--acc-muted); font-size: 12px; white-space: pre-wrap; }
+.acc-notice.error { color: var(--acc-err); }
+.acc-figure-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.acc-image-area { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: var(--acc-bg); touch-action: none; user-select: none; cursor: grab; }
+.acc-image-area.dragging { cursor: grabbing; }
+.acc-image { position: absolute; left: 50%; top: 50%; max-width: none; max-height: none; transform-origin: center center; pointer-events: none; user-select: none; }
+.acc-zoom-badge { position: absolute; right: 6px; bottom: 6px; font-size: 10px; padding: 1px 5px; border-radius: 3px; color: var(--acc-muted); border: 1px solid var(--acc-line); background: var(--acc-bg); pointer-events: none; }
+.acc-image-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--acc-err); font-size: 12px; padding: 14px; text-align: center; }
+.acc-controls { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 5px 7px; border-top: 1px solid var(--acc-line); background: var(--acc-bg); }
+.acc-caption { flex: 1 1 140px; min-width: 0; font-size: 11px; color: var(--acc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-pct { margin-left: auto; font-size: 10.5px; color: var(--acc-muted); font-variant-numeric: tabular-nums; }
+.acc-thumbs { flex: 0 0 auto; display: flex; gap: 5px; padding: 5px 7px; overflow-x: auto; border-top: 1px solid var(--acc-line); background: var(--acc-bg); }
+.acc-thumb { flex: 0 0 auto; width: 48px; height: 42px; padding: 2px; border: 1px solid var(--acc-line); border-radius: 4px; background: var(--acc-panel); cursor: pointer; }
+.acc-thumb.active { border-color: var(--acc-accent); box-shadow: 0 0 0 1px var(--acc-accent); }
+.acc-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.acc-grid-shell { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 7px; gap: 6px; }
+.acc-grid { flex: 1; min-height: 0; display: grid; gap: 7px; grid-auto-rows: minmax(0, 1fr); }
+.acc-grid-cell { min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px; border: 1px solid var(--acc-line); border-radius: 4px; background: var(--acc-bg); color: inherit; cursor: pointer; }
+.acc-grid-cell:hover { border-color: var(--acc-accent); }
+.acc-grid-cell.active { border-color: var(--acc-accent); box-shadow: 0 0 0 1px var(--acc-accent); }
+.acc-grid-img-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.acc-grid-cell img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+.acc-grid-caption { flex: 0 0 auto; font-size: 10px; color: var(--acc-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-grid-empty { border: 1px dashed var(--acc-line); border-radius: 4px; min-height: 0; }
+.acc-native-wrap { position: relative; flex: 1; min-height: 0; }
+.acc-native-wrap canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.acc-hint { flex: 0 0 auto; min-height: 14px; font-size: 10.5px; color: var(--acc-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-info { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-start; font-size: 11px; color: var(--acc-muted); max-height: 120px; overflow-y: auto; }
+.acc-card { border: 1px solid var(--acc-line); border-radius: 5px; background: var(--acc-panel); padding: 6px 8px; min-width: 180px; flex: 1 1 220px; }
+.acc-card h2 { margin: 0 0 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--acc-muted); }
+.acc-readings { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 10px; margin: 0; font-size: 11px; }
+.acc-readings dt { color: var(--acc-muted); }
+.acc-readings dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.acc-warn { color: var(--acc-warn-fg); background: var(--acc-warn-bg); border-color: var(--acc-warn-line); font-size: 11px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.acc-err { color: var(--acc-err); font-size: 11px; line-height: 1.45; }
+.acc-source { font-size: 10.5px; color: var(--acc-muted); overflow-wrap: anywhere; }
+.acc-offline { color: var(--acc-err); font-size: 11px; padding: 4px 6px; border: 1px solid var(--acc-line); border-radius: 4px; }
+@media (max-width: 520px) {
+  .acc-header { padding: 8px 10px 6px; }
+  .acc-main { padding: 8px 10px 10px; }
+}
 </style>
 </head>
 <body>
-<header>
-  <h1 id="title">acc · 交互视图</h1>
-  <div class="meta">
-    <span id="source"></span>
-    <span id="producer"></span>
-    <span id="state"></span>
-  </div>
-</header>
-<main>
-  <div class="stage">
-    <canvas id="canvas"></canvas>
-    <div class="toolbar">
-      <button id="reset" type="button">复位视图</button>
-      <span id="hint">滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数</span>
-      <span id="cursor" style="margin-left:auto"></span>
-    </div>
-  </div>
-  <aside>
-    <div id="notices"></div>
-    <div class="card hidden" id="readingsCard">
-      <h2>关键读数</h2>
-      <dl class="readings" id="readings"></dl>
-    </div>
-    <div class="card hidden" id="legendCard">
-      <h2 id="legendTitle">色标</h2>
-      <canvas id="legend" width="238" height="54"></canvas>
-    </div>
-  </aside>
-</main>
-<div id="status">正在读取结果…</div>
+<div id="app"></div>
 <script>
 'use strict';
+/* Shared browser presentation core for the right-rail client and the standalone viewer.
+ * Generated into both bundles; keep it dependency-free and free of machine paths. */
+const AccCore = (() => {
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+
+  const fmt = (v, digits = 3) => {
+    if (!Number.isFinite(v)) return '—'
+    const a = Math.abs(v)
+    if (a !== 0 && (a >= 1e5 || a < 1e-3)) return v.toExponential(2).replace('e+', 'e')
+    return Number(v.toPrecision(digits)).toString()
+  }
+
+  const fmtShort = (v) => {
+    if (!Number.isFinite(v)) return '—'
+    if (v === 0) return '0'
+    const a = Math.abs(v)
+    if (a >= 1e4 || a < 1e-2) return v.toExponential(1).replace('e+', 'e')
+    return String(Number(v.toPrecision(3)))
+  }
+
+  const fmtFact = (value) => typeof value === 'number' ? fmt(value) : String(value)
+
+  const unitOf = (span) => {
+    const a = Math.max(Math.abs(span[0]), Math.abs(span[1]))
+    if (a < 1e-3) return { scale: 1e6, label: 'µm' }
+    if (a < 1) return { scale: 1e3, label: 'mm' }
+    return { scale: 1, label: 'm' }
+  }
+
+  /** A shell theme token, read off the canvas so the drawing inherits the surrounding theme. */
+  const token = (el, name, fallback) => {
+    if (!el) return fallback
+    try {
+      const value = getComputedStyle(el).getPropertyValue(name).trim()
+      return value || fallback
+    } catch { return fallback }
+  }
+
+  const theme = (el) => ({
+    ink: token(el, '--dsw-alias-label-primary', '#0f1115'),
+    muted: token(el, '--dsw-alias-label-secondary', '#6b7280'),
+    line: token(el, '--dsw-alias-border-l2', '#d8dbe0'),
+    accent: token(el, '--dsw-alias-link', '#2b6cf6'),
+    error: token(el, '--dsw-alias-label-error', '#c62828'),
+    surface: token(el, '--dsw-alias-bg-layer-1', 'transparent'),
+  })
+
+  /** Blue → white → red for signed fields. */
+  const diverging = (t) => {
+    const c = clamp(t, -1, 1)
+    if (c >= 0) return [255, Math.round(255 - 135 * c), Math.round(255 - 200 * c)]
+    const a = -c
+    return [Math.round(255 - 200 * a), Math.round(255 - 135 * a), 255]
+  }
+
+  /** Cool sequential ramp for strictly non-negative fields. */
+  const sequential = (t) => {
+    const c = clamp(t, 0, 1)
+    return [Math.round(247 - 190 * c), Math.round(251 - 175 * c), Math.round(255 - 80 * c)]
+  }
+
+  const niceStep = (span, target) => {
+    const raw = span / Math.max(1, target)
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)))
+    const norm = raw / mag
+    const mult = norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1
+    return mult * mag
+  }
+
+  const ticks = (lo, hi, target = 5) => {
+    const span = hi - lo
+    if (!(span > 0) || !Number.isFinite(span)) return []
+    const step = niceStep(span, target)
+    const start = Math.ceil(lo / step) * step
+    const out = []
+    for (let v = start; v <= hi + step * 1e-6 && out.length < 40; v += step) {
+      out.push(Math.abs(v) < step * 1e-6 ? 0 : v)
+    }
+    return out
+  }
+
+  /** Padding that keeps a narrow rail readable. */
+  const padFor = (w, hgt) => (w < 420
+    ? { left: 46, right: 10, top: 10, bottom: 76 }
+    : { left: 62, right: 16, top: 14, bottom: 82 })
+
+  /** Project world coordinates to canvas pixels for the current view. */
+  function buildGeometry(payload, w, hgt, view) {
+    // A grid publishes `extent`; a point payload publishes the same bounds as `range`.
+    const bounds = payload.extent ?? payload.range
+    const [h0, h1, v0, v1] = bounds
+    const pad = padFor(w, hgt)
+    const boxW = Math.max(30, w - pad.left - pad.right)
+    const boxH = Math.max(30, hgt - pad.top - pad.bottom)
+    const dx = Math.max(h1 - h0, 1e-30)
+    const dy = Math.max(v1 - v0, 1e-30)
+    const fit = Math.min(boxW / dx, boxH / dy)
+    const scale = fit * view.zoom
+    const cx = (h0 + h1) / 2
+    const cy = (v0 + v1) / 2
+    const pointModel = payload.model === 'points'
+    const u = pointModel ? { scale: 1, label: 'µm' } : unitOf([h0, h1])
+    const uv = pointModel ? { scale: 1, label: 'µm' } : unitOf([v0, v1])
+    const x0 = pad.left + boxW / 2 + (h0 - cx) * scale + view.panX
+    const x1 = pad.left + boxW / 2 + (h1 - cx) * scale + view.panX
+    const y1 = pad.top + boxH / 2 - (v1 - cy) * scale + view.panY
+    const y0 = pad.top + boxH / 2 - (v0 - cy) * scale + view.panY
+    const frame = {
+      x: Math.max(pad.left, x0),
+      y: Math.max(pad.top, y1),
+      w: Math.min(pad.left + boxW, x1) - Math.max(pad.left, x0),
+      h: Math.min(pad.top + boxH, y0) - Math.max(pad.top, y1),
+    }
+    return {
+      pad, boxW, boxH, canvasH: hgt, h0, h1, v0, v1, cx, cy, dx, dy, scale, u, uv, frame, pointModel,
+      project(x, y) {
+        return [
+          pad.left + boxW / 2 + (x - cx) * scale + view.panX,
+          pad.top + boxH / 2 - (y - cy) * scale + view.panY,
+        ]
+      },
+      unproject(px, py) {
+        return [
+          cx + (px - pad.left - boxW / 2 - view.panX) / scale,
+          cy - (py - pad.top - boxH / 2 - view.panY) / scale,
+        ]
+      },
+      visible() {
+        const [a, b] = this.unproject(pad.left, pad.top + boxH)
+        const [c, d] = this.unproject(pad.left + boxW, pad.top)
+        return { x0: a, x1: c, y0: b, y1: d }
+      },
+    }
+  }
+
+  const gridIndexOf = (payload, g, wx, wy) => {
+    const rows = payload.shape[0]
+    const cols = payload.shape[1]
+    const col = Math.floor(((wx - g.h0) / g.dx) * cols)
+    const row = Math.floor(((wy - g.v0) / g.dy) * rows)
+    if (row < 0 || row >= rows || col < 0 || col >= cols) return null
+    return { row, col }
+  }
+
+  /** Axis ticks and unit labels, shared by both models. */
+  function drawAxes(c, g, payload, colors) {
+    const { frame } = g
+    const bottom = frame.y + frame.h
+    const left = frame.x
+    const vis = g.visible()
+    const horizontal = payload.axis.horizontal
+    const vertical = payload.axis.vertical
+    c.fillStyle = colors.muted
+    c.strokeStyle = colors.line
+    c.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'
+    c.lineWidth = 1
+    c.textAlign = 'center'
+    c.textBaseline = 'top'
+    for (const v of ticks(vis.x0, vis.x1, 6)) {
+      const px = g.project(v, 0)[0]
+      if (px < frame.x - 1 || px > frame.x + frame.w + 1) continue
+      c.beginPath()
+      c.moveTo(px + 0.5, bottom)
+      c.lineTo(px + 0.5, bottom + 4)
+      c.stroke()
+      c.fillText(fmt(v * g.u.scale), px, bottom + 7)
+    }
+    c.textAlign = 'right'
+    c.textBaseline = 'middle'
+    for (const v of ticks(vis.y0, vis.y1, 5)) {
+      const py = g.project(0, v)[1]
+      if (py < frame.y - 1 || py > frame.y + frame.h + 1) continue
+      c.beginPath()
+      c.moveTo(left - 4, py + 0.5)
+      c.lineTo(left, py + 0.5)
+      c.stroke()
+      c.fillText(fmt(v * g.uv.scale), left - 7, py)
+    }
+    c.textAlign = 'center'
+    c.textBaseline = 'top'
+    c.fillText(`${horizontal} [${g.u.label}]`, frame.x + frame.w / 2, bottom + 22)
+    c.save()
+    c.translate(Math.max(10, frame.x - 34), frame.y + frame.h / 2)
+    c.rotate(-Math.PI / 2)
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText(`${vertical} [${g.uv.label}]`, 0, 0)
+    c.restore()
+    c.textAlign = 'left'
+    c.textBaseline = 'alphabetic'
+  }
+
+  /** The colour bar, in the band under the axes so it never covers field data. */
+  function drawLegend(c, g, payload, colors, symmetric, cmin, cmax) {
+    const narrow = g.boxW < 330
+    const labelW = narrow ? 56 : 66
+    const barH = 8
+    const x = Math.max(g.pad.left, g.frame.x) + labelW
+    const y = Math.min(g.frame.y + g.frame.h + 44, g.canvasH - 24)
+    const room = Math.max(g.pad.left + g.boxW, g.frame.x + g.frame.w) - x - 8
+    const barW = Math.max(60, Math.min(narrow ? 118 : 190, room))
+    const color = symmetric ? diverging : sequential
+    for (let i = 0; i < barW; i += 1) {
+      const tt = symmetric ? -1 + (2 * i) / Math.max(1, barW - 1) : i / Math.max(1, barW - 1)
+      const rgb = color(tt)
+      c.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
+      c.fillRect(x + i, y, 1, barH)
+    }
+    c.strokeStyle = colors.line
+    c.strokeRect(x + 0.5, y + 0.5, barW - 1, barH - 1)
+    c.fillStyle = colors.muted
+    c.font = `${narrow ? 9.5 : 10}px ui-monospace, SFMono-Regular, Menlo, monospace`
+    c.textBaseline = 'top'
+    const marks = symmetric ? (narrow ? [-1, 1] : [-1, 0, 1]) : (narrow ? [0, 1] : [0, 0.5, 1])
+    for (const tt of marks) {
+      const value = symmetric ? tt * cmax : cmin + tt * (cmax - cmin)
+      const px = x + ((tt + 1) / 2) * (barW - 1)
+      c.textAlign = tt === marks[0] ? 'left' : tt === marks[marks.length - 1] ? 'right' : 'center'
+      c.fillText(fmtShort(value), clamp(px, x, x + barW), y + barH + 4)
+    }
+    c.textAlign = 'right'
+    c.textBaseline = 'middle'
+    c.font = '11px ui-sans-serif, system-ui, sans-serif'
+    c.fillStyle = colors.muted
+    c.fillText(`${payload.field} [${payload.unit}]`, x - 8, y + barH / 2)
+    c.textAlign = 'left'
+    c.textBaseline = 'alphabetic'
+  }
+
+  /** Paint one native frame at the current view; returns its geometry or null. */
+  function paint(canvas, payload, view) {
+    const el = canvas
+    const w = el.clientWidth
+    const hgt = el.clientHeight
+    if (!(w > 10) || !(hgt > 10)) return null
+    const dpr = window.devicePixelRatio || 1
+    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(hgt * dpr)) {
+      el.width = Math.round(w * dpr)
+      el.height = Math.round(hgt * dpr)
+    }
+    const c = el.getContext('2d')
+    if (!c) return null
+    c.setTransform(dpr, 0, 0, dpr, 0, 0)
+    c.clearRect(0, 0, w, hgt)
+    if (!payload || payload.ok !== true) return null
+    const colors = theme(el)
+    if (!Array.isArray(payload.extent ?? payload.range)) return null
+    const g = buildGeometry(payload, w, hgt, view)
+    if (payload.model === 'grid') {
+      const rows = payload.shape[0]
+      const cols = payload.shape[1]
+      const symmetric = payload.range[0] < 0 && payload.range[1] > 0
+      const cmax = symmetric ? Math.max(Math.abs(payload.range[0]), Math.abs(payload.range[1])) : payload.range[1]
+      const cmin = symmetric ? -cmax : payload.range[0]
+      const span = cmax - cmin || 1
+      const color = symmetric ? diverging : sequential
+      const unit = symmetric ? (v) => v / (cmax || 1) : (v) => (v - cmin) / span
+      // The raster is built in device pixels and blitted with drawImage: putImageData
+      // ignores the canvas transform, so a CSS-pixel raster would be misplaced on HiDPI.
+      const pxW = Math.max(1, Math.round(g.boxW * dpr))
+      const pxH = Math.max(1, Math.round(g.boxH * dpr))
+      const img = c.createImageData(pxW, pxH)
+      const data = img.data
+      for (let py = 0; py < pxH; py += 1) {
+        for (let px = 0; px < pxW; px += 1) {
+          const [wx, wy] = g.unproject(g.pad.left + (px + 0.5) / dpr, g.pad.top + (py + 0.5) / dpr)
+          const col = Math.floor(((wx - g.h0) / g.dx) * cols)
+          const row = Math.floor(((wy - g.v0) / g.dy) * rows)
+          const i = (py * pxW + px) * 4
+          if (row < 0 || row >= rows || col < 0 || col >= cols) {
+            data[i + 3] = 0
+            continue
+          }
+          const v = payload.values[row][col]
+          if (v === null || !Number.isFinite(v)) {
+            data[i] = 200; data[i + 1] = 200; data[i + 2] = 200; data[i + 3] = 255
+            continue
+          }
+          const rgb = color(unit(v))
+          data[i] = rgb[0]; data[i + 1] = rgb[1]; data[i + 2] = rgb[2]; data[i + 3] = 255
+        }
+      }
+      const raster = document.createElement('canvas')
+      raster.width = pxW
+      raster.height = pxH
+      const rasterCtx = raster.getContext('2d')
+      if (rasterCtx) {
+        rasterCtx.putImageData(img, 0, 0)
+        c.drawImage(raster, g.pad.left, g.pad.top, g.boxW, g.boxH)
+      }
+      c.strokeStyle = colors.line
+      c.lineWidth = 1
+      c.strokeRect(g.frame.x + 0.5, g.frame.y + 0.5, Math.max(0, g.frame.w - 1), Math.max(0, g.frame.h - 1))
+      drawAxes(c, g, payload, colors)
+      drawLegend(c, g, payload, colors, symmetric, cmin, cmax)
+    } else if (payload.model === 'points') {
+      const pts = payload.points
+      const ps = clamp(Number(payload.pointSize) || 2, 1, 12)
+      c.fillStyle = colors.accent
+      for (let i = 0; i < pts.length; i += 1) {
+        const p = g.project(pts[i][0], pts[i][1])
+        if (p[0] < g.pad.left - ps || p[0] > g.pad.left + g.boxW + ps) continue
+        if (p[1] < g.pad.top - ps || p[1] > g.pad.top + g.boxH + ps) continue
+        c.fillRect(p[0] - ps / 2, p[1] - ps / 2, ps, ps)
+      }
+      c.strokeStyle = colors.line
+      c.lineWidth = 1
+      c.strokeRect(g.frame.x + 0.5, g.frame.y + 0.5, Math.max(0, g.frame.w - 1), Math.max(0, g.frame.h - 1))
+      drawAxes(c, g, payload, colors)
+      c.strokeStyle = colors.line
+      c.setLineDash([3, 3])
+      const o = g.project(0, 0)
+      if (o[0] > g.pad.left && o[0] < g.pad.left + g.boxW) {
+        c.beginPath(); c.moveTo(o[0] + 0.5, g.pad.top); c.lineTo(o[0] + 0.5, g.pad.top + g.boxH); c.stroke()
+      }
+      if (o[1] > g.pad.top && o[1] < g.pad.top + g.boxH) {
+        c.beginPath(); c.moveTo(g.pad.left, o[1] + 0.5); c.lineTo(g.pad.left + g.boxW, o[1] + 0.5); c.stroke()
+      }
+      c.setLineDash([])
+      const counts = payload.counts
+      c.fillStyle = colors.muted
+      c.font = '11px ui-sans-serif, system-ui, sans-serif'
+      c.textBaseline = 'alphabetic'
+      if (payload.screen) c.fillText(`${payload.screen.ref} @ z = ${fmt(payload.screen.position_m)} m`, g.pad.left + 8, g.pad.top + 14)
+      if (counts) c.fillText(`有效 ${counts.valid} / 共 ${counts.total}${counts.excluded ? ` · 排除 ${counts.excluded}` : ''}`, g.pad.left + 8, g.pad.top + 28)
+    } else {
+      return null
+    }
+    return g
+  }
+
+  /** Read the cell or nearest point under a canvas-space position. */
+  function probe(payload, g, mx, my) {
+    if (!g || !payload) return ''
+    if (mx < g.pad.left || mx > g.pad.left + g.boxW || my < g.pad.top || my > g.pad.top + g.boxH) return ''
+    const [wx, wy] = g.unproject(mx, my)
+    if (payload.model === 'grid') {
+      const at = gridIndexOf(payload, g, wx, wy)
+      if (!at) return ''
+      const v = payload.values[at.row][at.col]
+      const approx = payload.plane.axis === 'y' ? '≈' : '='
+      return `${payload.axis.horizontal} ${approx} ${fmt(wx * g.u.scale)} ${g.u.label} · `
+        + `${payload.axis.vertical} ${approx} ${fmt(wy * g.uv.scale)} ${g.uv.label} · `
+        + `${payload.field} = ${v === null ? '—' : fmt(v)} ${payload.unit}`
+    }
+    if (payload.model === 'points') {
+      let best = -1
+      let bestD = Infinity
+      for (let i = 0; i < payload.points.length; i += 1) {
+        const dx = payload.points[i][0] - wx
+        const dy = payload.points[i][1] - wy
+        const d = dx * dx + dy * dy
+        if (d < bestD) { bestD = d; best = i }
+      }
+      if (best < 0) return ''
+      const [px, py] = payload.points[best]
+      return `x = ${fmt(px)} µm · y = ${fmt(py)} µm`
+    }
+    return ''
+  }
+
+  const factEntries = (readings, limit = 6) => Object.entries(readings || {})
+    .filter(([, v]) => typeof v === 'number' || typeof v === 'string')
+    .slice(0, limit)
+
+  /* ---------------------------------------------------- service schemas */
+
+  /** Flatten an object schema into scalar controls; nested objects become dotted paths. */
+  function schemaFields(schema, prefix = [], out = []) {
+    if (!schema || !schema.properties) return out
+    for (const [key, child] of Object.entries(schema.properties)) {
+      const path = prefix.concat(key)
+      if (child.type === 'object' && child.properties) {
+        schemaFields(child, path, out)
+      } else if (['number', 'integer', 'string', 'boolean'].includes(child.type)) {
+        const label = (prefix.length ? `${prefix.join('.')}.` : '') + (child.title || key)
+        out.push({ ...child, path, key: path.join('.'), label })
+      }
+    }
+    return out
+  }
+
+  function getPath(obj, path) {
+    let cur = obj
+    for (const key of path) {
+      if (cur === null || typeof cur !== 'object') return undefined
+      cur = cur[key]
+    }
+    return cur
+  }
+
+  function setPath(obj, path, value) {
+    let cur = obj
+    for (let i = 0; i < path.length - 1; i += 1) {
+      if (cur[path[i]] === null || typeof cur[path[i]] !== 'object') cur[path[i]] = {}
+      cur = cur[path[i]]
+    }
+    cur[path[path.length - 1]] = value
+  }
+
+  function defaultFieldValue(field) {
+    if (field.default !== undefined) return field.default
+    if (Array.isArray(field.enum) && field.enum.length) return field.enum[0]
+    if (field.type === 'boolean') return false
+    if (field.type === 'number' || field.type === 'integer') return field.minimum !== undefined ? field.minimum : 0
+    return ''
+  }
+
+  function initialFieldValues(schema, existing) {
+    const values = {}
+    for (const field of schemaFields(schema)) {
+      const current = existing ? getPath(existing, field.path) : undefined
+      values[field.key] = current !== undefined ? current : defaultFieldValue(field)
+    }
+    return values
+  }
+
+  function paramsFromFieldValues(schema, values) {
+    const out = {}
+    for (const field of schemaFields(schema)) {
+      let value = values[field.key]
+      if (value === undefined) continue
+      if (field.type === 'number' || field.type === 'integer') {
+        value = Number(value)
+        if (field.type === 'integer') value = Math.trunc(value)
+      } else if (field.type === 'boolean') value = !!value
+      else if (field.type === 'string') value = String(value)
+      setPath(out, field.path, value)
+    }
+    return out
+  }
+
+  /* ------------------------------------------------------- image math */
+
+  function fitScale(naturalWidth, naturalHeight, boxWidth, boxHeight) {
+    const nw = Number(naturalWidth)
+    const nh = Number(naturalHeight)
+    const bw = Math.max(1, Number(boxWidth) || 1)
+    const bh = Math.max(1, Number(boxHeight) || 1)
+    if (!(nw > 0) || !(nh > 0)) return 1
+    return Math.min(bw / nw, bh / nh)
+  }
+
+  /* ---------------------------------------------------------- transport */
+
+  const getJson = async (url) => {
+    try {
+      const response = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } })
+      const body = await response.json().catch(() => null)
+      return body
+    } catch { return null }
+  }
+
+  const postJson = async (url, payload) => {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const body = await response.json().catch(() => null)
+      return body ?? { ok: false, state: 'failed', error: { code: 'HTTP_ERROR', message: `HTTP ${response.status}` } }
+    } catch {
+      return { ok: false, state: 'failed', error: { code: 'NETWORK_ERROR', message: 'The service catalog did not answer.' } }
+    }
+  }
+
+  return {
+    clamp, fmt, fmtShort, fmtFact, unitOf, token, theme, diverging, sequential,
+    niceStep, ticks, padFor, buildGeometry, gridIndexOf, drawAxes, drawLegend,
+    paint, probe, factEntries, schemaFields, getPath, setPath,
+    defaultFieldValue, initialFieldValues, paramsFromFieldValues,
+    fitScale, getJson, postJson,
+  }
+})()
+
 const RESULT_ID = '__ACC_RESULT_ID__';
-const canvas = document.getElementById('canvas');
-const ctx2d = canvas.getContext('2d');
-const statusEl = document.getElementById('status');
-const cursorEl = document.getElementById('cursor');
+/* Standalone viewer shell for /acc/view?id=.... Generated after core.js
+ * with `const RESULT_ID` already declared by the page template. */
+(() => {
+  'use strict'
+  const app = document.getElementById('app')
+  const WIDE_BREAKPOINT = 680
 
-let payload = null;
-let meta = null;
-let frameReq = 0;
-let view = { zoom: 1, panX: 0, panY: 0 };
-let geometry = null;
-
-const $ = (id) => document.getElementById(id);
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const fmt = (v, digits = 3) => {
-  if (!Number.isFinite(v)) return '—';
-  const a = Math.abs(v);
-  if (a !== 0 && (a >= 1e5 || a < 1e-3)) return v.toExponential(2).replace('e+', 'e');
-  return Number(v.toPrecision(digits)).toString();
-};
-
-/* ---------- units ---------- */
-function unitOf(metres) {
-  const a = Math.max(Math.abs(metres[0]), Math.abs(metres[1]));
-  if (a < 1e-3) return { scale: 1e6, label: 'µm' };
-  if (a < 1) return { scale: 1e3, label: 'mm' };
-  return { scale: 1, label: 'm' };
-}
-
-/* ---------- data -> screen ---------- */
-function layout() {
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  const dpr = window.devicePixelRatio || 1;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+  const state = {
+    id: RESULT_ID,
+    item: null,
+    payload: null,
+    error: null,
+    loading: true,
+    wide: false,
+    activePubRef: null,
+    services: null,
+    servicesFor: null,
   }
-  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { w, h };
-}
+  const visualByPub = new Map()
+  let visual = { subIndex: 0, view: { mode: 'fit', scale: 1, panX: 0, panY: 0 }, singleMode: false }
+  let settleTimer = null
 
-function buildGeometry(w, h) {
-  const [h0, h1, v0, v1] = payload.extent;
-  const pad = { left: 62, right: 16, top: 16, bottom: 44 };
-  const boxW = Math.max(40, w - pad.left - pad.right);
-  const boxH = Math.max(40, h - pad.top - pad.bottom);
-  const dx = Math.max(h1 - h0, 1e-30);
-  const dy = Math.max(v1 - v0, 1e-30);
-  const fit = Math.min(boxW / dx, boxH / dy);
-  const scale = fit * view.zoom;
-  const cx = (h0 + h1) / 2, cy = (v0 + v1) / 2;
-  // Grid world units are metres; point payloads are already in the payload unit.
-  const u = payload.model === 'points' ? { scale: 1, label: 'µm' } : unitOf([h0, h1]);
-  const uv = payload.model === 'points' ? { scale: 1, label: 'µm' } : unitOf([v0, v1]);
-  return {
-    pad, boxW, boxH, h0, h1, v0, v1, cx, cy, dx, dy, scale, fit, u, uv,
-    project(x, y) {
-      return [
-        pad.left + boxW / 2 + (x - cx) * scale + view.panX,
-        pad.top + boxH / 2 - (y - cy) * scale + view.panY,
-      ];
-    },
-    unproject(px, py) {
-      return [
-        cx + (px - pad.left - boxW / 2 - view.panX) / scale,
-        cy - (py - pad.top - boxH / 2 - view.panY) / scale,
-      ];
-    },
-    visible() {
-      const [x0, y1] = this.unproject(pad.left, pad.top);
-      const [x1, y0] = this.unproject(pad.left + boxW, pad.top + boxH);
-      return { x0, x1, y0, y1 };
-    },
-  };
-}
-
-/** The data rectangle in pixels, clipped to the available plotting box. */
-function frameOf(g) {
-  const [x, yTop] = g.project(g.h0, g.v1);
-  const [x2, yBottom] = g.project(g.h1, g.v0);
-  return {
-    x: Math.max(g.pad.left, x),
-    y: Math.max(g.pad.top, yTop),
-    w: Math.min(g.pad.left + g.boxW, x2) - Math.max(g.pad.left, x),
-    h: Math.min(g.pad.top + g.boxH, yBottom) - Math.max(g.pad.top, yTop),
-  };
-}
-
-/* ---------- ticks ---------- */
-function niceStep(span, target) {
-  const raw = span / Math.max(1, target);
-  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const norm = raw / mag;
-  const mult = norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1;
-  return mult * mag;
-}
-
-function ticks(lo, hi, target = 5) {
-  const span = hi - lo;
-  if (!(span > 0) || !Number.isFinite(span)) return [];
-  const step = niceStep(span, target);
-  const start = Math.ceil(lo / step) * step;
-  const out = [];
-  for (let v = start; v <= hi + step * 1e-6 && out.length < 40; v += step) {
-    out.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+  const isFigure = (item) => item && (item.kind === 'image' || item.kind === 'figure_group')
+  const cloneVisual = (value) => ({
+    subIndex: value.subIndex,
+    view: { ...value.view },
+    singleMode: !!value.singleMode,
+  })
+  const saveVisual = () => {
+    if (state.activePubRef) visualByPub.set(state.activePubRef, cloneVisual(visual))
   }
-  return out;
-}
-
-/* ---------- colour ---------- */
-function diverging(t) {
-  // t in [-1, 1]; blue -> white -> red
-  const c = clamp(t, -1, 1);
-  if (c >= 0) {
-    return [255, Math.round(255 - 135 * c), Math.round(255 - 200 * c)];
+  const safeAsset = (url) => (typeof url === 'string' && url.startsWith('/acc/api/assets/') ? url : '')
+  const kindText = (item) => ({ native_view: '原生视图', image: '图片', figure_group: '图组', result: '结果' }[item.kind] ?? '结果')
+  const stateText = (item) => {
+    if (!item) return ''
+    if (item.kind === 'result') return '无预览'
+    return { ok: '就绪', accepted: '渲染中', failed: '失败', unavailable: '不可用' }[item.state] ?? item.state ?? ''
   }
-  const a = -c;
-  return [Math.round(255 - 200 * a), Math.round(255 - 135 * a), 255];
-}
+  const stateClass = (item) => {
+    if (!item) return ''
+    if (item.kind === 'result') return 'info'
+    if (item.state === 'ok') return 'ok'
+    if (item.state === 'failed') return 'fail'
+    if (item.state === 'accepted') return 'wait'
+    return 'info'
+  }
+  const sourceText = (item) => {
+    if (isFigure(item)) {
+      const refs = Array.isArray(item.sourceRefs) ? item.sourceRefs : []
+      return refs.length ? `来源: ${refs.join(', ')}` : '未关联运行'
+    }
+    const parts = []
+    if (item?.sourceLabel) parts.push(item.sourceLabel)
+    if (item?.sourceVersion) parts.push(item.sourceVersion)
+    return parts.length ? `来源: ${parts.join(' · ')}` : '未关联运行'
+  }
+  const pubIdOf = (item) => (item?.publicationRef ? String(item.publicationRef).split('/').pop() : null)
+  const fmt = (v) => AccCore.fmt(v)
+  const shortHash = (hash) => String(hash ?? '').replace(/^sha256:/, '').slice(0, 10)
 
-function sequential(t) {
-  const c = clamp(t, 0, 1);
-  return [
-    Math.round(247 - 190 * c),
-    Math.round(251 - 175 * c),
-    Math.round(255 - 80 * c),
-  ];
-}
+  /* --------------------------------------------------------- DOM helpers */
 
-/* ---------- grid frame ---------- */
-function drawGrid(g) {
-  const { values, shape, range } = payload;
-  const rows = shape[0], cols = shape[1];
-  const symmetric = range[0] < 0 && range[1] > 0;
-  const cmax = symmetric ? Math.max(Math.abs(range[0]), Math.abs(range[1])) : range[1];
-  const cmin = symmetric ? -cmax : range[0];
-  const span = cmax - cmin || 1;
-  const color = symmetric ? diverging : sequential;
-  // diverging takes -1..1, sequential 0..1; one mapping for the image and the bar
-  const unit = symmetric ? (v) => v / (cmax || 1) : (v) => (v - cmin) / span;
+  function append(parent, child) {
+    if (child === null || child === undefined || child === false) return
+    if (Array.isArray(child)) { for (const item of child) append(parent, item); return }
+    if (child instanceof Node) { parent.appendChild(child); return }
+    parent.appendChild(document.createTextNode(String(child)))
+  }
 
-  const plotX = g.pad.left, plotY = g.pad.top;
-  const plotW = g.boxW, plotH = g.boxH;
-  const img = ctx2d.createImageData(Math.max(1, Math.round(plotW)), Math.max(1, Math.round(plotH)));
-  const data = img.data;
-  const pxW = Math.round(plotW), pxH = Math.round(plotH);
-  for (let py = 0; py < pxH; py += 1) {
-    for (let px = 0; px < pxW; px += 1) {
-      const [wx, wy] = g.unproject(plotX + px + 0.5, plotY + py + 0.5);
-      const col = Math.floor(((wx - g.h0) / g.dx) * cols);
-      const row = Math.floor(((wy - g.v0) / g.dy) * rows);
-      const i = (py * pxW + px) * 4;
-      if (row < 0 || row >= rows || col < 0 || col >= cols) {
-        data[i] = 0; data[i + 1] = 0; data[i + 2] = 0; data[i + 3] = 0;
-        continue;
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag)
+    if (attrs) {
+      for (const [key, value] of Object.entries(attrs)) {
+        if (value === undefined || value === null || value === false) continue
+        if (key === 'style' && typeof value === 'object') {
+          for (const [styleKey, styleValue] of Object.entries(value)) {
+            if (styleKey.startsWith('--')) node.style.setProperty(styleKey, styleValue)
+            else node.style[styleKey] = styleValue
+          }
+        } else if (key === 'class') {
+          node.className = value
+        } else if (key === 'text') {
+          node.textContent = value
+        } else if (key === 'on' && typeof value === 'object') {
+          for (const [eventName, handler] of Object.entries(value)) node.addEventListener(eventName, handler)
+        } else if (key === 'disabled' || key === 'checked' || key === 'hidden' || key === 'open') {
+          node[key] = !!value
+        } else if (key.includes('-') || key.startsWith('aria')) {
+          node.setAttribute(key, value === true ? '' : String(value))
+        } else if (key in node) {
+          try { node[key] = value } catch { node.setAttribute(key, String(value)) }
+        } else {
+          node.setAttribute(key, value === true ? '' : String(value))
+        }
       }
-      const v = values[row][col];
-      if (v === null || !Number.isFinite(v)) {
-        data[i] = 200; data[i + 1] = 200; data[i + 2] = 200; data[i + 3] = 255;
-        continue;
+    }
+    append(node, children.length === 1 ? children[0] : children)
+    return node
+  }
+
+  function button(text, attrs, onClick) {
+    return el('button', {
+      type: 'button', class: 'acc-btn', text,
+      ...(attrs ?? {}),
+      on: { ...((attrs && attrs.on) ?? {}), ...(onClick ? { click: onClick } : {}) },
+    })
+  }
+
+  async function getJson(url) {
+    try {
+      const response = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } })
+      return await response.json().catch(() => null)
+    } catch { return null }
+  }
+
+  async function postJson(url, payload) {
+    try {
+      const response = await fetch(url, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      return await response.json().catch(() => null)
+    } catch { return null }
+  }
+
+  function openId(id) {
+    if (!id) return
+    state.id = id
+    try { window.history.replaceState(null, '', `/acc/view?id=${encodeURIComponent(id)}`) } catch { /* history may be restricted */ }
+    load(id)
+  }
+
+  /* --------------------------------------------------------------- header */
+
+  function buildHeader() {
+    const item = state.item
+    const title = item ? (item.title || '未命名') : (state.loading ? '读取中…' : 'acc · 交互视图')
+    const chips = []
+    if (item) {
+      chips.push(el('span', { class: `acc-chip ${item.kind === 'image' || item.kind === 'figure_group' ? 'info' : ''}`, 'data-acc-kind': item.kind, text: kindText(item) }))
+      chips.push(el('span', { class: `acc-chip ${stateClass(item)}`, 'data-acc-state': item.state ?? '', text: stateText(item) }))
+      if (isFigure(item) && item.latestVersion > item.version) {
+        chips.push(el('span', { class: 'acc-chip wait', 'data-acc-newer-version': String(item.latestVersion), text: `新版本 v${item.latestVersion} 可用 · 当前仍查看此版` }))
       }
-      const rgb = color(unit(v));
-      data[i] = rgb[0]; data[i + 1] = rgb[1]; data[i + 2] = rgb[2]; data[i + 3] = 255;
+    }
+    const titleRow = el('div', { class: 'acc-title-row' },
+      el('h1', { class: 'acc-title', 'data-acc-title': '', text: title }), chips)
+
+    const meta = []
+    if (item && isFigure(item)) {
+      const count = item.figures?.length ?? 0
+      const safeIndex = Math.min(Math.max(0, visual.subIndex), Math.max(0, count - 1))
+      meta.push(el('span', { text: `版本 v${item.version}${item.version === item.latestVersion ? ' · 最新' : ''}${item.type === 'figure_group' ? ` · 组内 ${safeIndex + 1} / ${count}` : ''}` }))
+      meta.push(el('span', { 'data-acc-source': item.id, text: sourceText(item) }))
+    } else if (item && item.kind === 'native_view') {
+      const renderer = item.renderer ? `${item.renderer.id}@${item.renderer.version}` : ''
+      meta.push(el('span', { text: item.preset ? `${item.preset}${item.processor ? ` · ${item.processor.id}@${item.processor.version}` : ''}${renderer ? ` → ${renderer}` : ''}` : renderer }))
+      meta.push(el('span', { 'data-acc-source': item.id, text: item.sourceLabel ? `${sourceText(item)} · ${shortHash(item.sourceHash)}` : (item.sourceRef ? `来源: ${item.sourceRef} · ${item.sourceVersion || ''}` : '未关联运行') }))
+    } else if (item && item.kind === 'result') {
+      meta.push(el('span', { text: '未预览 · 没有可用展示服务' }))
+    }
+
+    let versionRow = null
+    if (item && isFigure(item) && item.latestVersion > 1 && pubIdOf(item)) {
+      const pubId = pubIdOf(item)
+      const buttons = []
+      for (let n = 1; n <= item.latestVersion; n += 1) {
+        const active = n === item.version
+        buttons.push(el('button', {
+          type: 'button', class: `acc-version-btn${active ? ' active' : ''}`,
+          'data-acc-version-chip': String(n), 'aria-pressed': active ? 'true' : 'false',
+          text: `v${n}${n === item.latestVersion ? ' · 最新' : ''}`,
+          title: `版本 v${n}`,
+          on: { click: () => { if (!active) openId(`${pubId}-v${n}`) } },
+        }))
+      }
+      versionRow = el('div', { class: 'acc-versions', 'data-acc-versions': item.publicationRef ?? '' }, el('span', { text: '版本:' }), buttons)
+    }
+
+    return el('header', { class: 'acc-header' },
+      titleRow,
+      meta.length ? el('div', { class: 'acc-meta', 'data-acc-meta': '' }, meta) : null,
+      versionRow,
+      el('div', { id: 'acc-menus', class: 'acc-menus' }))
+  }
+
+  /* ------------------------------------------------------------- services */
+
+  function fieldControl(field, value, onChange, disabled) {
+    const id = `acc-f-${Math.random().toString(36).slice(2)}`
+    if (field.type === 'boolean') {
+      const input = el('input', { type: 'checkbox', checked: !!value, disabled: !!disabled })
+      input.addEventListener('change', () => onChange(input.checked))
+      return el('label', { class: 'acc-field' }, el('span', { text: field.label }), input)
+    }
+    if (Array.isArray(field.enum) && field.enum.length) {
+      const select = el('select', { disabled: !!disabled }, field.enum.map((option) => el('option', { value: String(option), selected: String(option) === String(value), text: String(option) })))
+      select.addEventListener('change', () => {
+        const found = field.enum.find((option) => String(option) === select.value)
+        onChange(found ?? select.value)
+      })
+      return el('label', { class: 'acc-field' }, el('span', { text: field.label }), select)
+    }
+    if (field.type === 'number' || field.type === 'integer') {
+      const hasRange = field.minimum !== undefined && field.maximum !== undefined
+      const input = el('input', {
+        type: hasRange ? 'range' : 'number', min: field.minimum, max: field.maximum,
+        step: field.type === 'integer' ? 1 : (hasRange ? 0.5 : 'any'),
+        value: Number.isFinite(Number(value)) ? Number(value) : '',
+        disabled: !!disabled,
+      })
+      const readout = hasRange ? el('span', { text: String(Number(value)) }) : null
+      input.addEventListener('input', () => {
+        const next = input.value === '' ? '' : Number(input.value)
+        if (readout) readout.textContent = String(Number(Number(next).toFixed(2)))
+        onChange(next)
+      })
+      return el('label', { class: 'acc-field' }, el('span', { text: field.label }), input, readout)
+    }
+    const input = el('input', { type: 'text', value: value === undefined ? '' : String(value), disabled: !!disabled })
+    input.addEventListener('input', () => onChange(input.value))
+    void id
+    return el('label', { class: 'acc-field' }, el('span', { text: field.label }), input)
+  }
+
+  function buildServiceMenu(kind, label, services, item, existing) {
+    const details = el('details', { class: 'acc-menu', 'data-acc-service-menu': kind })
+    details.appendChild(el('summary', { text: label }))
+    const body = el('div', { class: 'acc-menu-body' })
+    details.appendChild(body)
+    for (const service of services) {
+      if (!service.available) {
+        body.appendChild(el('div', { class: 'acc-menu-service', 'data-acc-service-unavailable': `${service.id}@${service.version}` },
+          el('strong', { text: `${service.title} · ${service.id}@${service.version}` }),
+          el('span', { class: 'acc-menu-muted', text: `${service.reason ?? 'CAPABILITY_MISMATCH'}: ${service.reasonMessage ?? '需要其他输入'}` })))
+        continue
+      }
+      const form = el('div', { class: 'acc-menu-service', 'data-acc-service-form': `${service.id}@${service.version}` })
+      form.appendChild(el('strong', { text: `${service.title} · ${service.id}@${service.version}` }))
+      const fields = AccCore.schemaFields(service.parameters)
+      const match = existing && existing.service && existing.service.id === service.id && existing.service.version === service.version
+      const values = AccCore.initialFieldValues(service.parameters, match ? existing.params : undefined)
+      if (fields.length === 0) form.appendChild(el('span', { class: 'acc-menu-muted', text: '此服务没有可调参数。' }))
+      for (const field of fields) {
+        form.appendChild(fieldControl(field, values[field.key], (value) => { values[field.key] = value }))
+      }
+      const errorLine = el('span', { class: 'acc-menu-muted', 'data-acc-service-error': '' })
+      const apply = button('应用', { 'data-acc-apply-service': `${service.id}@${service.version}` })
+      apply.addEventListener('click', async () => {
+        apply.disabled = true
+        errorLine.textContent = '运行中…'
+        const params = AccCore.paramsFromFieldValues(service.parameters, values)
+        const response = await postJson('/acc/api/invoke', {
+          serviceId: service.id, version: service.version, inputRef: item.resultRef, params,
+        })
+        if (response && response.ok) {
+          const target = response.viewId ?? response.resultId
+          if (target) openId(target)
+        } else {
+          apply.disabled = false
+          const err = response?.error ?? { code: 'SERVICE_FAILED', message: '' }
+          errorLine.textContent = `${err.code}: ${err.message}`
+        }
+      })
+      form.appendChild(apply)
+      form.appendChild(errorLine)
+      body.appendChild(form)
+    }
+    return details
+  }
+
+  async function loadMenus(item) {
+    if (!item || item.kind !== 'native_view' || item.state !== 'ok' || !item.resultRef) return
+    const body = await getJson(`/acc/api/services?inputRef=${encodeURIComponent(item.resultRef)}`)
+    if (!body || body.ok !== true) return
+    if (!state.item || state.item.id !== item.id) return
+    state.services = Array.isArray(body.services) ? body.services : []
+    state.servicesFor = item.id
+    fillMenus(item)
+  }
+
+  function fillMenus(item) {
+    const mount = document.getElementById('acc-menus')
+    if (!mount || state.servicesFor !== item.id) return
+    mount.textContent = ''
+    const installed = state.services.filter((service) => service.enabled !== false)
+    const renderers = installed.filter((service) => service.kind === 'renderer')
+    const processors = installed.filter((service) => service.kind === 'processor')
+    if (renderers.length > 0) {
+      const existing = item.renderer ? { service: item.renderer, params: item.rendererParams } : null
+      mount.appendChild(buildServiceMenu('renderer', '展示', renderers, item, existing))
+    }
+    if (processors.some((service) => service.available)) {
+      mount.appendChild(buildServiceMenu('processor', '后处理', processors, item, null))
     }
   }
-  ctx2d.putImageData(img, plotX, plotY);
 
-  // frame + axes
-  ctx2d.strokeStyle = getCSS('--line');
-  ctx2d.lineWidth = 1;
-  const frame = frameOf(g);
-  ctx2d.strokeRect(frame.x + 0.5, frame.y + 0.5, frame.w - 1, frame.h - 1);
-  drawAxes(g);
+  /* ---------------------------------------------------------------- stages */
 
-  // plane annotation
-  const plane = payload.plane;
-  const t = payload.time;
-  const lines = [
-    `${plane.axis} = ${fmt(plane.value)} m  (请求 ${fmt(plane.requested)} m)`,
-    t !== null && t !== undefined ? `t = ${fmt(t)} s` : '',
-  ].filter(Boolean);
-  ctx2d.fillStyle = getCSS('--muted');
-  ctx2d.font = '11.5px ui-sans-serif, system-ui, sans-serif';
-  lines.forEach((line, i) => ctx2d.fillText(line, plotX + 8, plotY + 18 + i * 15));
+  function noticeNode(text, error) {
+    return el('div', { class: `acc-notice${error ? ' error' : ''}`, 'data-acc-notice': error ? '' : '', 'data-acc-error': error ? (error.code ?? '') : undefined, text: error ? `${error.code ?? 'ERROR'}: ${error.message ?? ''}` : text })
+  }
 
-  drawLegend(symmetric, cmin, cmax);
-  return { symmetric, cmin, cmax };
-}
+  function buildFigureGrid(detail) {
+    const figures = detail.figures ?? []
+    const columns = AccCore.clamp(Number(detail.columns) || 2, 1, 4)
+    const safeIndex = Math.min(Math.max(0, visual.subIndex), Math.max(0, figures.length - 1))
+    const empties = (columns - (figures.length % columns)) % columns
+    const grid = el('div', { class: 'acc-grid', 'data-acc-group-grid': '', 'data-acc-columns': String(columns), style: { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } })
+    figures.forEach((figure, index) => {
+      const img = el('img', { src: safeAsset(figure.thumbnailUrl), alt: figure.title || '', draggable: false })
+      img.addEventListener('error', () => { img.style.visibility = 'hidden' })
+      grid.appendChild(el('button', {
+        type: 'button', class: `acc-grid-cell${index === safeIndex ? ' active' : ''}`,
+        'data-acc-grid-cell': String(index), 'data-acc-grid-active': index === safeIndex ? 'true' : 'false',
+        title: figure.title || `第 ${index + 1} 张`,
+        on: {
+          click: () => {
+            if (index !== safeIndex) visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }
+            visual.subIndex = index
+            visual.singleMode = true
+            saveVisual()
+            render()
+          },
+        },
+      }, el('span', { class: 'acc-grid-img-wrap' }, img),
+      el('span', { class: 'acc-grid-caption', text: `${index + 1} / ${figures.length}${figure.title ? ` · ${figure.title}` : ''}` })))
+    })
+    for (let i = 0; i < empties; i += 1) grid.appendChild(el('div', { class: 'acc-grid-empty', 'aria-hidden': 'true' }))
+    return el('div', { class: 'acc-grid-shell' }, grid)
+  }
 
-function drawAxes(g) {
-  ctx2d.fillStyle = getCSS('--muted');
-  ctx2d.strokeStyle = getCSS('--line');
-  ctx2d.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx2d.lineWidth = 1;
-  const frame = frameOf(g);
-  const bottom = frame.y + frame.h;
-  const left = frame.x;
-  const vis = g.visible();
-  const xt = ticks(vis.x0, vis.x1, 6);
-  const yt = ticks(Math.min(vis.y0, vis.y1), Math.max(vis.y0, vis.y1), 5);
-  ctx2d.textAlign = 'center';
-  ctx2d.textBaseline = 'top';
-  for (const v of xt) {
-    const [px] = g.project(v, 0);
-    if (px < frame.x - 1 || px > frame.x + frame.w + 1) continue;
-    ctx2d.beginPath();
-    ctx2d.moveTo(px + 0.5, bottom);
-    ctx2d.lineTo(px + 0.5, bottom + 4);
-    ctx2d.stroke();
-    ctx2d.fillText(fmt(v * g.u.scale), px, bottom + 7);
-  }
-  ctx2d.textAlign = 'right';
-  ctx2d.textBaseline = 'middle';
-  for (const v of yt) {
-    const [, py] = g.project(0, v);
-    if (py < frame.y - 1 || py > frame.y + frame.h + 1) continue;
-    ctx2d.beginPath();
-    ctx2d.moveTo(left - 4, py + 0.5);
-    ctx2d.lineTo(left, py + 0.5);
-    ctx2d.stroke();
-    ctx2d.fillText(fmt(v * g.uv.scale), left - 7, py);
-  }
-  ctx2d.textAlign = 'left';
-  ctx2d.fillText(`${payload.axis.horizontal} [${g.u.label}]`, frame.x + frame.w - 34, bottom + 26);
-  // vertical unit label: centred on the frame, in the left gutter
-  ctx2d.save();
-  ctx2d.translate(Math.max(12, frame.x - 44), frame.y + frame.h / 2);
-  ctx2d.rotate(-Math.PI / 2);
-  ctx2d.textAlign = 'center';
-  ctx2d.textBaseline = 'middle';
-  ctx2d.fillText(`${payload.axis.vertical} [${g.uv.label}]`, 0, 0);
-  ctx2d.restore();
-}
+  function buildSingleFigure(detail, figure, safeIndex) {
+    const figures = detail.figures ?? []
+    const count = figures.length
+    const naturalW = Number(figure.width) > 0 ? Number(figure.width) : 640
+    const naturalH = Number(figure.height) > 0 ? Number(figure.height) : 480
+    const area = el('div', { class: 'acc-image-area', 'data-acc-image-area': '' })
+    const img = el('img', {
+      class: 'acc-image', 'data-acc-image': '', alt: figure.title || '', draggable: false,
+      src: safeAsset(figure.originalUrl),
+      style: { width: `${naturalW}px`, height: `${naturalH}px` },
+    })
+    const badge = el('span', { class: 'acc-zoom-badge', text: '100%' })
+    const imageError = el('div', { class: 'acc-image-error', 'data-acc-image-error': '', text: '图片无法加载。', hidden: true })
+    img.addEventListener('error', () => { img.style.display = 'none'; badge.hidden = true; imageError.hidden = false })
+    area.append(img, badge, imageError)
 
-/* ---------- points frame ---------- */
-function drawPoints(g) {
-  const pts = payload.points;
-  ctx2d.fillStyle = getCSS('--accent');
-  for (let i = 0; i < pts.length; i += 1) {
-    const [px, py] = g.project(pts[i][0], pts[i][1]);
-    if (px < g.pad.left - 2 || px > g.pad.left + g.boxW + 2 || py < g.pad.top - 2 || py > g.pad.top + g.boxH + 2) continue;
-    ctx2d.fillRect(px - 0.75, py - 0.75, 1.5, 1.5);
-  }
-  ctx2d.strokeStyle = getCSS('--line');
-  ctx2d.lineWidth = 1;
-  const pframe = frameOf(g);
-  ctx2d.strokeRect(pframe.x + 0.5, pframe.y + 0.5, pframe.w - 1, pframe.h - 1);
-  drawAxes(g);
-  const counts = payload.counts;
-  const group = payload.screen.group ? ` (GDF group ${payload.screen.group})` : '';
-  const lines = [
-    `${payload.screen.ref}${group} @ z = ${fmt(payload.screen.position_m)} m`,
-    `有效 ${counts.valid} / 共 ${counts.total}${counts.excluded ? ` · 排除 ${counts.excluded}` : ''}`,
-  ];
-  ctx2d.fillStyle = getCSS('--muted');
-  ctx2d.font = '11.5px ui-sans-serif, system-ui, sans-serif';
-  lines.forEach((line, i) => ctx2d.fillText(line, g.pad.left + 8, g.pad.top + 18 + i * 15));
-  // spot axis cross at 0
-  ctx2d.strokeStyle = getCSS('--line');
-  ctx2d.setLineDash([3, 3]);
-  const [ox, oy] = g.project(0, 0);
-  if (ox > g.pad.left && ox < g.pad.left + g.boxW) {
-    ctx2d.beginPath(); ctx2d.moveTo(ox + 0.5, g.pad.top); ctx2d.lineTo(ox + 0.5, g.pad.top + g.boxH); ctx2d.stroke();
-  }
-  if (oy > g.pad.top && oy < g.pad.top + g.boxH) {
-    ctx2d.beginPath(); ctx2d.moveTo(g.pad.left, oy + 0.5); ctx2d.lineTo(g.pad.left + g.boxW, oy + 0.5); ctx2d.stroke();
-  }
-  ctx2d.setLineDash([]);
-  $('legendCard').classList.add('hidden');
-}
+    let box = { w: 0, h: 0 }
+    const baseScale = () => AccCore.fitScale(naturalW, naturalH, box.w || 1, box.h || 1)
+    const shownScale = () => (visual.view.mode === 'fit' ? baseScale() : visual.view.scale)
+    const pctEl = el('span', { class: 'acc-pct', 'data-acc-pct': '' })
+    const applyTransform = () => {
+      const scale = shownScale()
+      const view = visual.view
+      img.style.transform = `translate(calc(-50% + ${view.panX}px), calc(-50% + ${view.panY}px)) scale(${scale})`
+      const pct = `${Math.round(scale * 100)}%`
+      badge.textContent = pct
+      pctEl.textContent = pct
+      saveVisual()
+    }
+    const setView = (next) => { visual.view = { ...next }; applyTransform() }
+    const measure = () => {
+      box = { w: area.clientWidth, h: area.clientHeight }
+      applyTransform()
+    }
+    const zoomTo = (nextScale, anchorX = 0, anchorY = 0) => {
+      const current = shownScale()
+      if (!(current > 0)) return
+      const base = baseScale()
+      const clamped = AccCore.clamp(nextScale, Math.max(base * 0.1, 0.01), Math.max(base * 32, 20))
+      const ratio = clamped / current
+      setView({
+        mode: 'manual', scale: clamped,
+        panX: visual.view.panX * ratio + anchorX * (1 - ratio),
+        panY: visual.view.panY * ratio + anchorY * (1 - ratio),
+      })
+    }
 
-/* ---------- legend ---------- */
-function drawLegend(symmetric, cmin, cmax) {
-  const card = $('legendCard');
-  card.classList.remove('hidden');
-  $('legendTitle').textContent = `${payload.field} [${payload.unit}]`;
-  const lc = $('legend');
-  const lctx = lc.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  const cw = 238, ch = 54;
-  lc.width = Math.round(cw * dpr);
-  lc.height = Math.round(ch * dpr);
-  lc.style.width = cw + 'px';
-  lc.style.height = ch + 'px';
-  lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  lctx.clearRect(0, 0, cw, ch);
-  const barX = 8, barY = 6, barW = cw - 16, barH = 12;
-  const color = symmetric ? diverging : sequential;
-  for (let i = 0; i < barW; i += 1) {
-    const t = symmetric ? -1 + (2 * i) / (barW - 1) : i / (barW - 1);
-    const rgb = color(t);
-    lctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-    lctx.fillRect(barX + i, barY, 1, barH);
+    area.addEventListener('wheel', (event) => {
+      event.preventDefault()
+      const current = shownScale()
+      if (!(current > 0)) return
+      const rect = area.getBoundingClientRect()
+      const px = event.clientX - rect.left - rect.width / 2
+      const py = event.clientY - rect.top - rect.height / 2
+      const factor = Math.exp(-event.deltaY * 0.0015)
+      zoomTo(current * factor, px, py)
+    }, { passive: false })
+    let drag = null
+    area.addEventListener('pointerdown', (event) => {
+      if (event.button !== undefined && event.button !== 0) return
+      drag = { x: event.clientX, y: event.clientY, panX: visual.view.panX, panY: visual.view.panY, scale: shownScale() }
+      area.classList.add('dragging')
+      try { area.setPointerCapture(event.pointerId) } catch { /* optional */ }
+    })
+    area.addEventListener('pointermove', (event) => {
+      if (!drag) return
+      setView({
+        mode: 'manual', scale: drag.scale,
+        panX: drag.panX + (event.clientX - drag.x),
+        panY: drag.panY + (event.clientY - drag.y),
+      })
+    })
+    const endDrag = () => { drag = null; area.classList.remove('dragging') }
+    area.addEventListener('pointerup', endDrag)
+    area.addEventListener('pointercancel', endDrag)
+    area.addEventListener('dblclick', () => setView({ mode: 'fit', scale: 1, panX: 0, panY: 0 }))
+
+    const controls = el('div', { class: 'acc-controls', 'data-acc-image-controls': '' })
+    if (detail.kind === 'figure_group' && state.wide && visual.singleMode) {
+      controls.appendChild(button('返回图组', { 'data-acc-back-to-group': '' }, () => {
+        visual.singleMode = false
+        saveVisual()
+        render()
+      }))
+    }
+    controls.appendChild(button('−', { title: '缩小', 'data-acc-zoom-out': '' }, () => zoomTo(shownScale() / 1.25)))
+    controls.appendChild(button('适应窗口', { 'data-acc-fit': '' }, () => setView({ mode: 'fit', scale: 1, panX: 0, panY: 0 })))
+    controls.appendChild(button('原始像素', { 'data-acc-original': '' }, () => setView({ mode: 'manual', scale: 1, panX: 0, panY: 0 })))
+    controls.appendChild(button('+', { title: '放大', 'data-acc-zoom-in': '' }, () => zoomTo(shownScale() * 1.25)))
+    const captionText = count > 1
+      ? `组内 ${safeIndex + 1} / ${count}${figure.title ? ` · ${figure.title}` : ''}`
+      : (figure.title || '')
+    controls.append(el('span', { class: 'acc-caption', text: captionText }), pctEl)
+
+    let thumbs = null
+    if (count > 1) {
+      thumbs = el('div', { class: 'acc-thumbs', 'data-acc-thumbs': '' })
+      figures.forEach((item, index) => {
+        const thumbImg = el('img', { src: safeAsset(item.thumbnailUrl), alt: '', draggable: false })
+        thumbImg.addEventListener('error', () => { thumbImg.style.visibility = 'hidden' })
+        thumbs.appendChild(el('button', {
+          type: 'button', class: `acc-thumb${index === safeIndex ? ' active' : ''}`,
+          title: item.title || `第 ${index + 1} 张`, 'data-acc-group-thumb': String(index),
+          'aria-pressed': index === safeIndex ? 'true' : 'false',
+          on: {
+            click: () => {
+              if (index !== safeIndex) visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }
+              visual.subIndex = index
+              saveVisual()
+              render()
+            },
+          },
+        }, thumbImg))
+      })
+    }
+
+    const node = el('div', { class: 'acc-figure-stage', 'data-acc-figure-stage': '' }, area, thumbs, controls)
+    const schedule = () => {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure)
+      else setTimeout(measure, 0)
+    }
+    schedule()
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => measure())
+      observer.observe(area)
+    }
+    return node
   }
-  lctx.strokeStyle = getCSS('--line');
-  lctx.strokeRect(barX + 0.5, barY + 0.5, barW - 1, barH - 1);
-  lctx.fillStyle = getCSS('--muted');
-  lctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-  lctx.textBaseline = 'top';
-  const marks = symmetric ? [-1, 0, 1] : [0, 1];
-  for (const t of marks) {
-    const val = symmetric ? t * cmax : cmin + t * (cmax - cmin);
-    const x = barX + ((t + 1) / 2) * (barW - 1);
-    lctx.textAlign = t === marks[0] ? 'left' : t === marks[marks.length - 1] ? 'right' : 'center';
-    lctx.fillText(fmtShort(val), clamp(x, barX, barX + barW), barY + barH + 5);
-    if (t === 0 && symmetric) {
-      lctx.strokeStyle = getCSS('--fg');
-      lctx.beginPath(); lctx.moveTo(x + 0.5, barY + barH); lctx.lineTo(x + 0.5, barY + barH + 3); lctx.stroke();
+
+  function buildNativeStage(item) {
+    const canvas = el('canvas', { 'data-acc-canvas': '' })
+    const drawError = el('div', { class: 'acc-image-error', 'data-acc-draw-error': '', hidden: true })
+    const wrap = el('div', { class: 'acc-native-wrap' }, canvas, drawError)
+    const hint = el('span', { class: 'acc-caption', 'data-acc-cursor': '', text: '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数' })
+    const resetButton = button('复位', {}, () => {
+      view = { zoom: 1, panX: 0, panY: 0 }
+      hint.textContent = '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数'
+      draw()
+    })
+    const controls = el('div', { class: 'acc-controls' }, resetButton, hint)
+    const node = el('div', { class: 'acc-figure-stage', 'data-acc-native-stage': '' }, wrap, controls)
+    const payload = state.payload
+    let view = { zoom: 1, panX: 0, panY: 0 }
+    let geometry = null
+    let drag = null
+    const draw = () => {
+      try {
+        geometry = AccCore.paint(canvas, payload, view)
+        drawError.hidden = true
+      } catch (error) {
+        geometry = null
+        drawError.hidden = false
+        drawError.textContent = `DRAW_FAILED: ${error instanceof Error ? error.message : String(error)}`
+      }
+    }
+    const onMove = (event) => {
+      if (drag) {
+        view.panX = drag.panX + (event.clientX - drag.x)
+        view.panY = drag.panY + (event.clientY - drag.y)
+        draw()
+        return
+      }
+      const rect = canvas.getBoundingClientRect()
+      const text = AccCore.probe(payload, geometry, event.clientX - rect.left, event.clientY - rect.top)
+      hint.textContent = text || '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数'
+    }
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.button !== undefined && event.button !== 0) return
+      drag = { x: event.clientX, y: event.clientY, panX: view.panX, panY: view.panY }
+      canvas.style.cursor = 'grabbing'
+      try { canvas.setPointerCapture(event.pointerId) } catch { /* optional */ }
+    })
+    canvas.addEventListener('pointermove', onMove)
+    const stopDrag = () => { drag = null; canvas.style.cursor = 'grab' }
+    canvas.addEventListener('pointerup', stopDrag)
+    canvas.addEventListener('pointercancel', stopDrag)
+    canvas.addEventListener('pointerleave', () => { hint.textContent = '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数' })
+    canvas.addEventListener('wheel', (event) => {
+      event.preventDefault()
+      if (!geometry) return
+      const rect = canvas.getBoundingClientRect()
+      const mx = event.clientX - rect.left
+      const my = event.clientY - rect.top
+      const [wx, wy] = geometry.unproject(mx, my)
+      const factor = Math.exp(-event.deltaY * 0.0016)
+      view.zoom = AccCore.clamp(view.zoom * factor, 0.2, 200)
+      const next = AccCore.buildGeometry(payload, canvas.clientWidth, canvas.clientHeight, view)
+      const [px, py] = next.project(wx, wy)
+      view.panX += mx - px
+      view.panY += my - py
+      draw()
+    }, { passive: false })
+    canvas.addEventListener('dblclick', () => {
+      view = { zoom: 1, panX: 0, panY: 0 }
+      hint.textContent = '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数'
+      draw()
+    })
+    const schedule = () => {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw)
+      else setTimeout(draw, 0)
+    }
+    schedule()
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => draw())
+      observer.observe(wrap)
+    }
+    void item
+    return node
+  }
+
+  function buildInfo() {
+    const item = state.item
+    const cards = []
+    if (item && item.kind === 'native_view') {
+      const entries = AccCore.factEntries(item.readings)
+      if (entries.length > 0) {
+        const dl = el('dl', { class: 'acc-readings' })
+        for (const [key, value] of entries) {
+          dl.append(el('dt', { text: key }), el('dd', { text: AccCore.fmtFact(value) }))
+        }
+        cards.push(el('div', { class: 'acc-card', 'data-acc-facts': '' }, el('h2', { text: '关键读数' }), dl))
+      }
+      if (item.renderer) {
+        const params = item.rendererParams && Object.keys(item.rendererParams).length
+          ? Object.entries(item.rendererParams).map(([key, value]) => `${key}=${typeof value === 'number' ? fmt(value) : String(value)}`).join(', ')
+          : '默认参数'
+        cards.push(el('div', { class: 'acc-card', 'data-acc-renderer': item.renderer.id }, el('h2', { text: '展示服务' }),
+          el('div', { class: 'acc-source', text: `${item.renderer.id}@${item.renderer.version} · ${params}` })))
+      }
+      if (item.sourceRef) {
+        cards.push(el('div', { class: 'acc-card', 'data-acc-provenance': '' }, el('h2', { text: '来源' }),
+          el('div', { class: 'acc-source', text: `${item.sourceRef} · ${item.sourceVersion ?? ''} · ${shortHash(item.sourceHash)}` })))
+      }
+    }
+    if (item && Array.isArray(item.warnings) && item.warnings.length > 0) {
+      cards.push(el('div', { class: 'acc-card acc-warn', 'data-acc-warn': '' }, el('h2', { text: '提醒' }), el('div', { text: item.warnings.join(' · ') })))
+    }
+    if (item && item.error) {
+      const err = item.error
+      cards.push(el('div', { class: 'acc-card acc-err', 'data-acc-error': err.code ?? '' }, el('div', { text: `${err.code ?? 'ERROR'}: ${err.message ?? ''}` })))
+    }
+    return el('div', { class: 'acc-info', 'data-acc-info': '' }, cards)
+  }
+
+  function buildStage() {
+    const item = state.item
+    if (!item) {
+      if (state.error) return noticeNode('', state.error)
+      return noticeNode('正在读取结果…')
+    }
+    if (item.unavailable || item.kind === 'result') return noticeNode('已生成，当前无法预览：没有可用的展示服务。')
+    if (item.kind === 'native_view') {
+      if (item.state === 'accepted') return noticeNode('渲染中，稍后会自动刷新。')
+      if (item.state === 'failed') {
+        const err = item.error ?? { code: 'RENDER_FAILED', message: '' }
+        return noticeNode('', err)
+      }
+      if (state.payload) return buildNativeStage(item)
+      return noticeNode('', { code: 'DATA_UNAVAILABLE', message: '原生视图的数据读取失败。' })
+    }
+    if (isFigure(item)) {
+      if (item.state !== 'ok') {
+        const err = item.error ?? { code: 'ASSET_MISSING', message: '原图或缩略图缺失，该版本暂不可预览。' }
+        return noticeNode('', err)
+      }
+      const figures = item.figures ?? []
+      if (figures.length === 0) return noticeNode('', { code: 'FIGURE_GROUP_EMPTY', message: '图组没有可显示的图片。' })
+      if (item.kind === 'figure_group' && state.wide && !visual.singleMode) return buildFigureGrid(item)
+      const safeIndex = Math.min(Math.max(0, visual.subIndex), Math.max(0, figures.length - 1))
+      return buildSingleFigure(item, figures[safeIndex], safeIndex)
+    }
+    return noticeNode('结果当前不可用。')
+  }
+
+  function render() {
+    const header = buildHeader()
+    const main = el('main', { class: 'acc-main' },
+      el('div', { class: 'acc-stage', 'data-acc-stage': '' }, buildStage()),
+      buildInfo())
+    app.replaceChildren(header, main)
+    const item = state.item
+    if (item && item.kind === 'native_view' && item.state === 'ok') fillMenus(item)
+  }
+
+  /* ---------------------------------------------------------------- load */
+
+  async function load(id) {
+    if (settleTimer) { clearTimeout(settleTimer); settleTimer = null }
+    state.id = id
+    state.loading = true
+    state.item = null
+    state.payload = null
+    state.error = null
+    state.services = null
+    state.servicesFor = null
+    render()
+    const body = await getJson(`/acc/api/result/${encodeURIComponent(id)}`)
+    if (state.id !== id) return
+    if (!body || body.ok !== true) {
+      state.loading = false
+      state.error = body?.error ?? { code: 'RESULT_UNAVAILABLE', message: '结果当前不可用。' }
+      render()
+      return
+    }
+    const item = body.result
+    let payload = null
+    if (item.kind === 'native_view' && item.state === 'ok') {
+      const data = await getJson(`/acc/api/result/${encodeURIComponent(id)}/data`)
+      if (state.id !== id) return
+      payload = data && (data.model === 'grid' || data.model === 'points') ? data : null
+    }
+    state.item = item
+    state.payload = payload
+    state.loading = false
+    if (isFigure(item)) {
+      if (state.activePubRef !== item.publicationRef) {
+        state.activePubRef = item.publicationRef
+        visual = cloneVisual(visualByPub.get(item.publicationRef) ?? { subIndex: 0, view: { mode: 'fit', scale: 1, panX: 0, panY: 0 }, singleMode: false })
+        visual.subIndex = Math.max(0, Math.min(visual.subIndex, Math.max(0, (item.figureCount ?? 1) - 1)))
+      }
+    } else {
+      state.activePubRef = null
+    }
+    render()
+    if (item.kind === 'native_view' && item.state === 'ok') loadMenus(item)
+    if (item.kind === 'native_view' && item.state === 'accepted') {
+      settleTimer = setTimeout(() => { if (state.id === id) load(id) }, 2000)
     }
   }
-}
 
-/** Compact colour-bar label: 2 significant decimals, no "+" in the exponent. */
-function fmtShort(v) {
-  if (!Number.isFinite(v)) return '—';
-  if (v === 0) return '0';
-  const a = Math.abs(v);
-  if (a >= 1e4 || a < 1e-2) return v.toExponential(1).replace('e+', 'e');
-  return String(Number(v.toPrecision(3)));
-}
-
-/* ---------- render loop ---------- */
-function getCSS(name) {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
-}
-
-function draw() {
-  if (!payload || !payload.ok) return;
-  const { w, h } = layout();
-  ctx2d.clearRect(0, 0, w, h);
-  // extent for points comes as [x0,x1,y0,y1] in display units already
-  const g = buildGeometry(w, h);
-  geometry = g;
-  if (payload.model === 'grid') drawGrid(g);
-  else drawPoints(g);
-}
-
-function requestDraw() {
-  if (frameReq) return;
-  frameReq = requestAnimationFrame(() => {
-    frameReq = 0;
-    draw();
-  });
-}
-
-/* ---------- interaction ---------- */
-let drag = null;
-canvas.addEventListener('pointerdown', (event) => {
-  if (!payload?.ok) return;
-  drag = { x: event.clientX, y: event.clientY, panX: view.panX, panY: view.panY };
-  canvas.classList.add('dragging');
-  canvas.setPointerCapture(event.pointerId);
-});
-canvas.addEventListener('pointermove', (event) => {
-  if (!payload?.ok) return;
-  if (drag) {
-    view.panX = drag.panX + (event.clientX - drag.x);
-    view.panY = drag.panY + (event.clientY - drag.y);
-    requestDraw();
-    return;
+  function updateWide() {
+    const wide = app.clientWidth >= WIDE_BREAKPOINT
+    if (wide === state.wide) return
+    state.wide = wide
+    if (state.item && isFigure(state.item)) render()
   }
-  hover(event);
-});
-const endDrag = () => {
-  drag = null;
-  canvas.classList.remove('dragging');
-};
-canvas.addEventListener('pointerup', endDrag);
-canvas.addEventListener('pointercancel', endDrag);
-canvas.addEventListener('wheel', (event) => {
-  if (!payload?.ok) return;
-  event.preventDefault();
-  const rect = canvas.getBoundingClientRect();
-  const mx = event.clientX - rect.left, my = event.clientY - rect.top;
-  const g = geometry;
-  if (!g) return;
-  const [wx, wy] = g.unproject(mx, my);
-  const factor = Math.exp(-event.deltaY * 0.0016);
-  const next = clamp(view.zoom * factor, 0.2, 200);
-  const applied = next / view.zoom;
-  // keep the cursor over the same world point
-  view.zoom = next;
-  const g2 = buildGeometry(canvas.clientWidth, canvas.clientHeight);
-  const [px2, py2] = g2.project(wx, wy);
-  view.panX += mx - px2;
-  view.panY += my - py2;
-  void applied;
-  requestDraw();
-}, { passive: false });
-canvas.addEventListener('dblclick', resetView);
-$('reset').addEventListener('click', resetView);
 
-function resetView() {
-  view = { zoom: 1, panX: 0, panY: 0 };
-  cursorEl.textContent = '';
-  requestDraw();
-}
-
-function hover(event) {
-  const g = geometry;
-  if (!g) return;
-  const rect = canvas.getBoundingClientRect();
-  const mx = event.clientX - rect.left, my = event.clientY - rect.top;
-  if (mx < g.pad.left || mx > g.pad.left + g.boxW || my < g.pad.top || my > g.pad.top + g.boxH) {
-    cursorEl.textContent = '';
-    return;
-  }
-  const [wx, wy] = g.unproject(mx, my);
-  if (payload.model === 'grid') {
-    const rows = payload.shape[0], cols = payload.shape[1];
-    const col = Math.floor(((wx - g.h0) / g.dx) * cols);
-    const row = Math.floor(((wy - g.v0) / g.dy) * rows);
-    if (row < 0 || row >= rows || col < 0 || col >= cols) {
-      cursorEl.textContent = '';
-      return;
-    }
-    const v = payload.values[row][col];
-    const approx = payload.plane.axis === 'y' ? '≈' : '=';
-    cursorEl.textContent = `${payload.axis.horizontal} ${approx} ${fmt(wx * g.u.scale)} ${g.u.label} · `
-      + `${payload.axis.vertical} ${approx} ${fmt(wy * g.uv.scale)} ${g.uv.label} · `
-      + `${payload.field} = ${v === null ? '—' : fmt(v)} ${payload.unit}`;
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(updateWide)
+    observer.observe(app)
   } else {
-    let best = -1, bestD = 1e9;
-    for (let i = 0; i < payload.points.length; i += 1) {
-      const dx = payload.points[i][0] - wx, dy = payload.points[i][1] - wy;
-      const d = dx * dx + dy * dy;
-      if (d < bestD) { bestD = d; best = i; }
-    }
-    if (best < 0) return;
-    cursorEl.textContent = `x = ${fmt(payload.points[best][0])} µm · y = ${fmt(payload.points[best][1])} µm`;
+    window.addEventListener('resize', updateWide)
   }
-}
+  state.wide = app.clientWidth >= WIDE_BREAKPOINT
+  load(state.id)
+})()
 
-/* ---------- data ---------- */
-async function fetchJson(url) {
-  const response = await fetch(url, { credentials: 'same-origin' });
-  const body = await response.json().catch(() => null);
-  return { status: response.status, body };
-}
-
-function renderMeta() {
-  if (!meta) return;
-  $('title').textContent = payload?.title ?? meta.title ?? 'acc · 交互视图';
-  $('source').innerHTML = `<code>${meta.sourceRef} ${meta.sourceVersion ?? ''}</code>`;
-  $('producer').textContent = payload?.producer ? String(payload.producer) : '';
-  $('state').textContent = `state: ${meta.state} · ${meta.id}`;
-  const notices = [];
-  if (meta.error) {
-    notices.push(`<div class="err"><b>${meta.error.code}</b>\n${meta.error.message}${meta.error.hint ? `\n${meta.error.hint}` : ''}</div>`);
-  }
-  for (const warning of meta.warnings ?? []) notices.push(`<div class="warn">${warning}</div>`);
-  if (payload?.readings) {
-    const dl = $('readings');
-    dl.innerHTML = Object.entries(payload.readings)
-      .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? fmt(v, 4) : typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd>`)
-      .join('');
-    $('readingsCard').classList.remove('hidden');
-  }
-  $('notices').innerHTML = notices.join('');
-}
-
-async function load() {
-  const metaRes = await fetchJson(`/acc/api/result/${encodeURIComponent(RESULT_ID)}`);
-  if (metaRes.status !== 200) {
-    statusEl.textContent = `无法读取结果 ${RESULT_ID}（HTTP ${metaRes.status}）`;
-    return;
-  }
-  meta = metaRes.body.result;
-  if (meta.state === 'failed') {
-    statusEl.textContent = '该结果未生成图像。';
-    statusEl.classList.add('err');
-    renderMeta();
-    return;
-  }
-  if (meta.state !== 'ok') {
-    statusEl.textContent = '首帧渲染中…';
-    renderMeta();
-    setTimeout(load, 700);
-    return;
-  }
-  const dataRes = await fetchJson(`/acc/api/result/${encodeURIComponent(RESULT_ID)}/data`);
-  if (dataRes.status !== 200) {
-    statusEl.textContent = `读取视图数据失败（HTTP ${dataRes.status}）`;
-    return;
-  }
-  payload = dataRes.body;
-  if (!payload.extent && Array.isArray(payload.range)) payload.extent = payload.range;
-  if (meta.state === 'accepted') {
-    // re-read state so the header reflects a settled result
-    const again = await fetchJson(`/acc/api/result/${encodeURIComponent(RESULT_ID)}`);
-    if (again.status === 200) meta = again.body.result;
-  }
-  statusEl.classList.add('hidden');
-  canvas.classList.remove('hidden');
-  $('hint').classList.remove('hidden');
-  renderMeta();
-  requestDraw();
-  window.addEventListener('resize', requestDraw);
-}
-
-load();
 </script>
 </body>
 </html>

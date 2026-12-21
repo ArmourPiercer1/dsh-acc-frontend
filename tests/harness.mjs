@@ -10,7 +10,8 @@
  * Run: node tests/harness.mjs
  */
 import http from 'node:http'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -38,8 +39,10 @@ const ctx = {
   effect: (fn) => { const dispose = fn(); if (typeof dispose === 'function') disposers.push(dispose); return () => {} },
   logger: { info: () => {}, warn: () => {}, error: () => {} },
 }
+const harnessState = mkdtempSync(join(tmpdir(), 'acc-harness-state-'))
 apply(ctx, {
   dataRoot: '.',
+  stateDir: harnessState,
   sources: [
     { id: 'warpx-output', kind: 'warpx_plotfile', version: '1', path: 'runs/warpx-demo/diags/field000001' },
     { id: 'gpt-output', kind: 'gpt_gdf', version: '1', path: 'samples/gpt-drift/demo.gdf' },
@@ -220,7 +223,7 @@ console.log('\n[7] a profile with no web server')
     effect: (fn) => { fn(); return () => {} },
     logger: { info: () => {}, warn: () => {}, error: () => {} },
   }
-  apply(bareCtx, { dataRoot: '.', sources: [] })
+  apply(bareCtx, { dataRoot: '.', stateDir: join(harnessState, 'bare'), sources: [] })
   check(bareTools.some((tool) => tool.name === 'acc_show'), 'acc_show registers without a web server',
     bareTools.map((tool) => tool.name).join(' '))
   const rendered = await bareTools[0].output.render({}, {
@@ -272,6 +275,7 @@ console.log('\n[8] web client placement')
 
 for (const dispose of disposers) dispose()
 server.close()
+try { rmSync(harnessState, { recursive: true, force: true }) } catch { /* best-effort cleanup */ }
 
 console.log(`\n${failures.length === 0 ? 'PASS' : `FAIL (${failures.length})`}`)
 if (failures.length > 0) {

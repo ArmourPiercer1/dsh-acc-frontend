@@ -1,8 +1,8 @@
 {
   "name": "@local/acc-frontend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Agent-first interaction view for accelerator/electron-optics results: one acc_show tool plus a readable interaction page for WarpX field slices and GPT screen spots.",
+  "description": "Agent-first accelerator results: acc_show, a shared display/post-processing service catalog, versioned PNG figure publishing, and a right-rail + standalone figure viewer.",
   "type": "module",
   "main": "index.js",
   "icon": "./icon.svg",
@@ -29,5 +29,10 @@
         "@deepseek-ai/dsh-client-locale"
       ]
     }
+  },
+  "scripts": {
+    "build:web": "node build-web.mjs",
+    "check:web": "node build-web.mjs --check",
+    "test": "node tests/contract.mjs && node tests/harness.mjs && node tests/r6-backend.mjs"
   }
 }

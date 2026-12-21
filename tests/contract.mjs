@@ -7,6 +7,7 @@
  *
  * Run: node tests/contract.mjs
  */
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,6 +35,15 @@ check(manifest.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch is
 check(manifest.dsh?.client?.platform === 'web', 'dsh.client.platform is web')
 check(typeof manifest.engines?.dsh === 'string', 'engines.dsh declares a compatible range', manifest.engines?.dsh)
 check(manifest.dsh?.manifestVersion === 1, 'manifest format version is 1')
+try {
+  execFileSync(process.execPath, [join(PLUGIN, 'build-web.mjs'), '--check'], { stdio: 'pipe' })
+  check(true, 'generated client and viewer bundles are up to date with plugin/web sources')
+} catch (error) {
+  check(false, 'generated client and viewer bundles are up to date with plugin/web sources', String(error?.stderr ?? error).slice(0, 160))
+}
+const hostEntry = readFileSync(join(PLUGIN, 'index.js'), 'utf8')
+check(hostEntry.includes("export const inject = ['tools']"), 'host entry declares the required tools injection (no webServer requirement)')
+check(hostEntry.includes('/acc/api/invoke') && hostEntry.includes("kind: 'exact'"), 'browser invoke is registered as a POST-capable handler route')
 
 const patch = readFileSync(join(PLUGIN, 'cordis.patch.yml'), 'utf8')
 check(patch.includes(`name: '${manifest.name}'`), 'patch inserts this package', patch.slice(0, 120))
