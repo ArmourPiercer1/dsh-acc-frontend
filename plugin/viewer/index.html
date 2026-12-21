@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>acc · 交互视图</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --fg: #16181d; --muted: #6b7280; --line: #d6dae1;
+    --panel: #f7f8fa; --accent: #2563eb; --warn-bg: #fff7ed; --warn-fg: #9a3412;
+    --err-bg: #fef2f2; --err-fg: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12141a; --fg:#e6e8ee; --muted:#9aa3b2; --line:#333846; --panel:#1a1d25;
+            --warn-bg:#2b1f12; --warn-fg:#fbbf24; --err-bg:#2a1416; --err-fg:#fca5a5; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
+  body { font: 13px/1.5 ui-sans-serif, system-ui, "Segoe UI", "Noto Sans SC", sans-serif; display: flex; flex-direction: column; }
+  header { padding: 10px 14px 8px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+  .meta { color: var(--muted); font-size: 11.5px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .meta code, .readings code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  main { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 10px 14px 12px; }
+  .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  canvas { flex: 1; min-height: 0; width: 100%; display: block; cursor: grab; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+  canvas.dragging { cursor: grabbing; }
+  .toolbar { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--muted); font-size: 11.5px; }
+  .toolbar button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 3px 9px; cursor: pointer; }
+  .toolbar button:hover { border-color: var(--accent); color: var(--accent); }
+  aside { width: 258px; flex: none; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .card { border: 1px solid var(--line); border-radius: 4px; background: var(--panel); padding: 8px 10px; }
+  .card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+  /* the colour bar keeps the field name as written: Ez is not EZ */
+  #legendTitle { text-transform: none; letter-spacing: 0; }
+  .readings { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 11.5px; }
+  .readings dt { color: var(--muted); }
+  .readings dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .warn, .err { border-radius: 4px; padding: 6px 9px; font-size: 11.5px; white-space: pre-wrap; }
+  .warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .err { background: var(--err-bg); color: var(--err-fg); }
+  #status { padding: 24px; color: var(--muted); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">acc · 交互视图</h1>
+  <div class="meta">
+    <span id="source"></span>
+    <span id="producer"></span>
+    <span id="state"></span>
+  </div>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="canvas"></canvas>
+    <div class="toolbar">
+      <button id="reset" type="button">复位视图</button>
+      <span id="hint">滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数</span>
+      <span id="cursor" style="margin-left:auto"></span>
+    </div>
+  </div>
+  <aside>
+    <div id="notices"></div>
+    <div class="card hidden" id="readingsCard">
+      <h2>关键读数</h2>
+      <dl class="readings" id="readings"></dl>
+    </div>
+    <div class="card hidden" id="legendCard">
+      <h2 id="legendTitle">色标</h2>
+      <canvas id="legend" width="238" height="54"></canvas>
+    </div>
+  </aside>
+</main>
+<div id="status">正在读取结果…</div>
+<script>
+'use strict';
+const RESULT_ID = '__ACC_RESULT_ID__';
+const canvas = document.getElementById('canvas');
+const ctx2d = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const cursorEl = document.getElementById('cursor');
+
+let payload = null;
+let meta = null;
+let frameReq = 0;
+let view = { zoom: 1, panX: 0, panY: 0 };
+let geometry = null;
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const fmt = (v, digits = 3) => {
+  if (!Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a !== 0 && (a >= 1e5 || a < 1e-3)) return v.toExponential(2).replace('e+', 'e');
+  return Number(v.toPrecision(digits)).toString();
+};
+
+/* ---------- units ---------- */
+function unitOf(metres) {
+  const a = Math.max(Math.abs(metres[0]), Math.abs(metres[1]));
+  if (a < 1e-3) return { scale: 1e6, label: 'µm' };
+  if (a < 1) return { scale: 1e3, label: 'mm' };
+  return { scale: 1, label: 'm' };
+}
+
+/* ---------- data -> screen ---------- */
+function layout() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h };
+}
+
+function buildGeometry(w, h) {
+  const [h0, h1, v0, v1] = payload.extent;
+  const pad = { left: 62, right: 16, top: 16, bottom: 44 };
+  const boxW = Math.max(40, w - pad.left - pad.right);
+  const boxH = Math.max(40, h - pad.top - pad.bottom);
+  const dx = Math.max(h1 - h0, 1e-30);
+  const dy = Math.max(v1 - v0, 1e-30);
+  const fit = Math.min(boxW / dx, boxH / dy);
+  const scale = fit * view.zoom;
+  const cx = (h0 + h1) / 2, cy = (v0 + v1) / 2;
+  // Grid world units are metres; point payloads are already in the payload unit.
+  const u = payload.model === 'points' ? { scale: 1, label: 'µm' } : unitOf([h0, h1]);
+  const uv = payload.model === 'points' ? { scale: 1, label: 'µm' } : unitOf([v0, v1]);
+  return {
+    pad, boxW, boxH, h0, h1, v0, v1, cx, cy, dx, dy, scale, fit, u, uv,
+    project(x, y) {
+      return [
+        pad.left + boxW / 2 + (x - cx) * scale + view.panX,
+        pad.top + boxH / 2 - (y - cy) * scale + view.panY,
+      ];
+    },
+    unproject(px, py) {
+      return [
+        cx + (px - pad.left - boxW / 2 - view.panX) / scale,
+        cy - (py - pad.top - boxH / 2 - view.panY) / scale,
+      ];
+    },
+    visible() {
+      const [x0, y1] = this.unproject(pad.left, pad.top);
+      const [x1, y0] = this.unproject(pad.left + boxW, pad.top + boxH);
+      return { x0, x1, y0, y1 };
+    },
+  };
+}
+
+/** The data rectangle in pixels, clipped to the available plotting box. */
+function frameOf(g) {
+  const [x, yTop] = g.project(g.h0, g.v1);
+  const [x2, yBottom] = g.project(g.h1, g.v0);
+  return {
+    x: Math.max(g.pad.left, x),
+    y: Math.max(g.pad.top, yTop),
+    w: Math.min(g.pad.left + g.boxW, x2) - Math.max(g.pad.left, x),
+    h: Math.min(g.pad.top + g.boxH, yBottom) - Math.max(g.pad.top, yTop),
+  };
+}
+
+/* ---------- ticks ---------- */
+function niceStep(span, target) {
+  const raw = span / Math.max(1, target);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  const mult = norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1;
+  return mult * mag;
+}
+
+function ticks(lo, hi, target = 5) {
+  const span = hi - lo;
+  if (!(span > 0) || !Number.isFinite(span)) return [];
+  const step = niceStep(span, target);
+  const start = Math.ceil(lo / step) * step;
+  const out = [];
+  for (let v = start; v <= hi + step * 1e-6 && out.length < 40; v += step) {
+    out.push(Math.abs(v) < step * 1e-6 ? 0 : v);
+  }
+  return out;
+}
+
+/* ---------- colour ---------- */
+function diverging(t) {
+  // t in [-1, 1]; blue -> white -> red
+  const c = clamp(t, -1, 1);
+  if (c >= 0) {
+    return [255, Math.round(255 - 135 * c), Math.round(255 - 200 * c)];
+  }
+  const a = -c;
+  return [Math.round(255 - 200 * a), Math.round(255 - 135 * a), 255];
+}
+
+function sequential(t) {
+  const c = clamp(t, 0, 1);
+  return [
+    Math.round(247 - 190 * c),
+    Math.round(251 - 175 * c),
+    Math.round(255 - 80 * c),
+  ];
+}
+
+/* ---------- grid frame ---------- */
+function drawGrid(g) {
+  const { values, shape, range } = payload;
+  const rows = shape[0], cols = shape[1];
+  const symmetric = range[0] < 0 && range[1] > 0;
+  const cmax = symmetric ? Math.max(Math.abs(range[0]), Math.abs(range[1])) : range[1];
+  const cmin = symmetric ? -cmax : range[0];
+  const span = cmax - cmin || 1;
+  const color = symmetric ? diverging : sequential;
+  // diverging takes -1..1, sequential 0..1; one mapping for the image and the bar
+  const unit = symmetric ? (v) => v / (cmax || 1) : (v) => (v - cmin) / span;
+
+  const plotX = g.pad.left, plotY = g.pad.top;
+  const plotW = g.boxW, plotH = g.boxH;
+  const img = ctx2d.createImageData(Math.max(1, Math.round(plotW)), Math.max(1, Math.round(plotH)));
+  const data = img.data;
+  const pxW = Math.round(plotW), pxH = Math.round(plotH);
+  for (let py = 0; py < pxH; py += 1) {
+    for (let px = 0; px < pxW; px += 1) {
+      const [wx, wy] = g.unproject(plotX + px + 0.5, plotY + py + 0.5);
+      const col = Math.floor(((wx - g.h0) / g.dx) * cols);
+      const row = Math.floor(((wy - g.v0) / g.dy) * rows);
+      const i = (py * pxW + px) * 4;
+      if (row < 0 || row >= rows || col < 0 || col >= cols) {
+        data[i] = 0; data[i + 1] = 0; data[i + 2] = 0; data[i + 3] = 0;
+        continue;
+      }
+      const v = values[row][col];
+      if (v === null || !Number.isFinite(v)) {
+        data[i] = 200; data[i + 1] = 200; data[i + 2] = 200; data[i + 3] = 255;
+        continue;
+      }
+      const rgb = color(unit(v));
+      data[i] = rgb[0]; data[i + 1] = rgb[1]; data[i + 2] = rgb[2]; data[i + 3] = 255;
+    }
+  }
+  ctx2d.putImageData(img, plotX, plotY);
+
+  // frame + axes
+  ctx2d.strokeStyle = getCSS('--line');
+  ctx2d.lineWidth = 1;
+  const frame = frameOf(g);
+  ctx2d.strokeRect(frame.x + 0.5, frame.y + 0.5, frame.w - 1, frame.h - 1);
+  drawAxes(g);
+
+  // plane annotation
+  const plane = payload.plane;
+  const t = payload.time;
+  const lines = [
+    `${plane.axis} = ${fmt(plane.value)} m  (请求 ${fmt(plane.requested)} m)`,
+    t !== null && t !== undefined ? `t = ${fmt(t)} s` : '',
+  ].filter(Boolean);
+  ctx2d.fillStyle = getCSS('--muted');
+  ctx2d.font = '11.5px ui-sans-serif, system-ui, sans-serif';
+  lines.forEach((line, i) => ctx2d.fillText(line, plotX + 8, plotY + 18 + i * 15));
+
+  drawLegend(symmetric, cmin, cmax);
+  return { symmetric, cmin, cmax };
+}
+
+function drawAxes(g) {
+  ctx2d.fillStyle = getCSS('--muted');
+  ctx2d.strokeStyle = getCSS('--line');
+  ctx2d.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx2d.lineWidth = 1;
+  const frame = frameOf(g);
+  const bottom = frame.y + frame.h;
+  const left = frame.x;
+  const vis = g.visible();
+  const xt = ticks(vis.x0, vis.x1, 6);
+  const yt = ticks(Math.min(vis.y0, vis.y1), Math.max(vis.y0, vis.y1), 5);
+  ctx2d.textAlign = 'center';
+  ctx2d.textBaseline = 'top';
+  for (const v of xt) {
+    const [px] = g.project(v, 0);
+    if (px < frame.x - 1 || px > frame.x + frame.w + 1) continue;
+    ctx2d.beginPath();
+    ctx2d.moveTo(px + 0.5, bottom);
+    ctx2d.lineTo(px + 0.5, bottom + 4);
+    ctx2d.stroke();
+    ctx2d.fillText(fmt(v * g.u.scale), px, bottom + 7);
+  }
+  ctx2d.textAlign = 'right';
+  ctx2d.textBaseline = 'middle';
+  for (const v of yt) {
+    const [, py] = g.project(0, v);
+    if (py < frame.y - 1 || py > frame.y + frame.h + 1) continue;
+    ctx2d.beginPath();
+    ctx2d.moveTo(left - 4, py + 0.5);
+    ctx2d.lineTo(left, py + 0.5);
+    ctx2d.stroke();
+    ctx2d.fillText(fmt(v * g.uv.scale), left - 7, py);
+  }
+  ctx2d.textAlign = 'left';
+  ctx2d.fillText(`${payload.axis.horizontal} [${g.u.label}]`, frame.x + frame.w - 34, bottom + 26);
+  // vertical unit label: centred on the frame, in the left gutter
+  ctx2d.save();
+  ctx2d.translate(Math.max(12, frame.x - 44), frame.y + frame.h / 2);
+  ctx2d.rotate(-Math.PI / 2);
+  ctx2d.textAlign = 'center';
+  ctx2d.textBaseline = 'middle';
+  ctx2d.fillText(`${payload.axis.vertical} [${g.uv.label}]`, 0, 0);
+  ctx2d.restore();
+}
+
+/* ---------- points frame ---------- */
+function drawPoints(g) {
+  const pts = payload.points;
+  ctx2d.fillStyle = getCSS('--accent');
+  for (let i = 0; i < pts.length; i += 1) {
+    const [px, py] = g.project(pts[i][0], pts[i][1]);
+    if (px < g.pad.left - 2 || px > g.pad.left + g.boxW + 2 || py < g.pad.top - 2 || py > g.pad.top + g.boxH + 2) continue;
+    ctx2d.fillRect(px - 0.75, py - 0.75, 1.5, 1.5);
+  }
+  ctx2d.strokeStyle = getCSS('--line');
+  ctx2d.lineWidth = 1;
+  const pframe = frameOf(g);
+  ctx2d.strokeRect(pframe.x + 0.5, pframe.y + 0.5, pframe.w - 1, pframe.h - 1);
+  drawAxes(g);
+  const counts = payload.counts;
+  const group = payload.screen.group ? ` (GDF group ${payload.screen.group})` : '';
+  const lines = [
+    `${payload.screen.ref}${group} @ z = ${fmt(payload.screen.position_m)} m`,
+    `有效 ${counts.valid} / 共 ${counts.total}${counts.excluded ? ` · 排除 ${counts.excluded}` : ''}`,
+  ];
+  ctx2d.fillStyle = getCSS('--muted');
+  ctx2d.font = '11.5px ui-sans-serif, system-ui, sans-serif';
+  lines.forEach((line, i) => ctx2d.fillText(line, g.pad.left + 8, g.pad.top + 18 + i * 15));
+  // spot axis cross at 0
+  ctx2d.strokeStyle = getCSS('--line');
+  ctx2d.setLineDash([3, 3]);
+  const [ox, oy] = g.project(0, 0);
+  if (ox > g.pad.left && ox < g.pad.left + g.boxW) {
+    ctx2d.beginPath(); ctx2d.moveTo(ox + 0.5, g.pad.top); ctx2d.lineTo(ox + 0.5, g.pad.top + g.boxH); ctx2d.stroke();
+  }
+  if (oy > g.pad.top && oy < g.pad.top + g.boxH) {
+    ctx2d.beginPath(); ctx2d.moveTo(g.pad.left, oy + 0.5); ctx2d.lineTo(g.pad.left + g.boxW, oy + 0.5); ctx2d.stroke();
+  }
+  ctx2d.setLineDash([]);
+  $('legendCard').classList.add('hidden');
+}
+
+/* ---------- legend ---------- */
+function drawLegend(symmetric, cmin, cmax) {
+  const card = $('legendCard');
+  card.classList.remove('hidden');
+  $('legendTitle').textContent = `${payload.field} [${payload.unit}]`;
+  const lc = $('legend');
+  const lctx = lc.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const cw = 238, ch = 54;
+  lc.width = Math.round(cw * dpr);
+  lc.height = Math.round(ch * dpr);
+  lc.style.width = cw + 'px';
+  lc.style.height = ch + 'px';
+  lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  lctx.clearRect(0, 0, cw, ch);
+  const barX = 8, barY = 6, barW = cw - 16, barH = 12;
+  const color = symmetric ? diverging : sequential;
+  for (let i = 0; i < barW; i += 1) {
+    const t = symmetric ? -1 + (2 * i) / (barW - 1) : i / (barW - 1);
+    const rgb = color(t);
+    lctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+    lctx.fillRect(barX + i, barY, 1, barH);
+  }
+  lctx.strokeStyle = getCSS('--line');
+  lctx.strokeRect(barX + 0.5, barY + 0.5, barW - 1, barH - 1);
+  lctx.fillStyle = getCSS('--muted');
+  lctx.font = '10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  lctx.textBaseline = 'top';
+  const marks = symmetric ? [-1, 0, 1] : [0, 1];
+  for (const t of marks) {
+    const val = symmetric ? t * cmax : cmin + t * (cmax - cmin);
+    const x = barX + ((t + 1) / 2) * (barW - 1);
+    lctx.textAlign = t === marks[0] ? 'left' : t === marks[marks.length - 1] ? 'right' : 'center';
+    lctx.fillText(fmtShort(val), clamp(x, barX, barX + barW), barY + barH + 5);
+    if (t === 0 && symmetric) {
+      lctx.strokeStyle = getCSS('--fg');
+      lctx.beginPath(); lctx.moveTo(x + 0.5, barY + barH); lctx.lineTo(x + 0.5, barY + barH + 3); lctx.stroke();
+    }
+  }
+}
+
+/** Compact colour-bar label: 2 significant decimals, no "+" in the exponent. */
+function fmtShort(v) {
+  if (!Number.isFinite(v)) return '—';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 1e4 || a < 1e-2) return v.toExponential(1).replace('e+', 'e');
+  return String(Number(v.toPrecision(3)));
+}
+
+/* ---------- render loop ---------- */
+function getCSS(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
+}
+
+function draw() {
+  if (!payload || !payload.ok) return;
+  const { w, h } = layout();
+  ctx2d.clearRect(0, 0, w, h);
+  // extent for points comes as [x0,x1,y0,y1] in display units already
+  const g = buildGeometry(w, h);
+  geometry = g;
+  if (payload.model === 'grid') drawGrid(g);
+  else drawPoints(g);
+}
+
+function requestDraw() {
+  if (frameReq) return;
+  frameReq = requestAnimationFrame(() => {
+    frameReq = 0;
+    draw();
+  });
+}
+
+/* ---------- interaction ---------- */
+let drag = null;
+canvas.addEventListener('pointerdown', (event) => {
+  if (!payload?.ok) return;
+  drag = { x: event.clientX, y: event.clientY, panX: view.panX, panY: view.panY };
+  canvas.classList.add('dragging');
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointermove', (event) => {
+  if (!payload?.ok) return;
+  if (drag) {
+    view.panX = drag.panX + (event.clientX - drag.x);
+    view.panY = drag.panY + (event.clientY - drag.y);
+    requestDraw();
+    return;
+  }
+  hover(event);
+});
+const endDrag = () => {
+  drag = null;
+  canvas.classList.remove('dragging');
+};
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('wheel', (event) => {
+  if (!payload?.ok) return;
+  event.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = event.clientX - rect.left, my = event.clientY - rect.top;
+  const g = geometry;
+  if (!g) return;
+  const [wx, wy] = g.unproject(mx, my);
+  const factor = Math.exp(-event.deltaY * 0.0016);
+  const next = clamp(view.zoom * factor, 0.2, 200);
+  const applied = next / view.zoom;
+  // keep the cursor over the same world point
+  view.zoom = next;
+  const g2 = buildGeometry(canvas.clientWidth, canvas.clientHeight);
+  const [px2, py2] = g2.project(wx, wy);
+  view.panX += mx - px2;
+  view.panY += my - py2;
+  void applied;
+  requestDraw();
+}, { passive: false });
+canvas.addEventListener('dblclick', resetView);
+$('reset').addEventListener('click', resetView);
+
+function resetView() {
+  view = { zoom: 1, panX: 0, panY: 0 };
+  cursorEl.textContent = '';
+  requestDraw();
+}
+
+function hover(event) {
+  const g = geometry;
+  if (!g) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = event.clientX - rect.left, my = event.clientY - rect.top;
+  if (mx < g.pad.left || mx > g.pad.left + g.boxW || my < g.pad.top || my > g.pad.top + g.boxH) {
+    cursorEl.textContent = '';
+    return;
+  }
+  const [wx, wy] = g.unproject(mx, my);
+  if (payload.model === 'grid') {
+    const rows = payload.shape[0], cols = payload.shape[1];
+    const col = Math.floor(((wx - g.h0) / g.dx) * cols);
+    const row = Math.floor(((wy - g.v0) / g.dy) * rows);
+    if (row < 0 || row >= rows || col < 0 || col >= cols) {
+      cursorEl.textContent = '';
+      return;
+    }
+    const v = payload.values[row][col];
+    const approx = payload.plane.axis === 'y' ? '≈' : '=';
+    cursorEl.textContent = `${payload.axis.horizontal} ${approx} ${fmt(wx * g.u.scale)} ${g.u.label} · `
+      + `${payload.axis.vertical} ${approx} ${fmt(wy * g.uv.scale)} ${g.uv.label} · `
+      + `${payload.field} = ${v === null ? '—' : fmt(v)} ${payload.unit}`;
+  } else {
+    let best = -1, bestD = 1e9;
+    for (let i = 0; i < payload.points.length; i += 1) {
+      const dx = payload.points[i][0] - wx, dy = payload.points[i][1] - wy;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best < 0) return;
+    cursorEl.textContent = `x = ${fmt(payload.points[best][0])} µm · y = ${fmt(payload.points[best][1])} µm`;
+  }
+}
+
+/* ---------- data ---------- */
+async function fetchJson(url) {
+  const response = await fetch(url, { credentials: 'same-origin' });
+  const body = await response.json().catch(() => null);
+  return { status: response.status, body };
+}
+
+function renderMeta() {
+  if (!meta) return;
+  $('title').textContent = payload?.title ?? meta.title ?? 'acc · 交互视图';
+  $('source').innerHTML = `<code>${meta.sourceRef} ${meta.sourceVersion ?? ''}</code>`;
+  $('producer').textContent = payload?.producer ? String(payload.producer) : '';
+  $('state').textContent = `state: ${meta.state} · ${meta.id}`;
+  const notices = [];
+  if (meta.error) {
+    notices.push(`<div class="err"><b>${meta.error.code}</b>\n${meta.error.message}${meta.error.hint ? `\n${meta.error.hint}` : ''}</div>`);
+  }
+  for (const warning of meta.warnings ?? []) notices.push(`<div class="warn">${warning}</div>`);
+  if (payload?.readings) {
+    const dl = $('readings');
+    dl.innerHTML = Object.entries(payload.readings)
+      .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? fmt(v, 4) : typeof v === 'object' ? JSON.stringify(v) : String(v)}</dd>`)
+      .join('');
+    $('readingsCard').classList.remove('hidden');
+  }
+  $('notices').innerHTML = notices.join('');
+}
+
+async function load() {
+  const metaRes = await fetchJson(`/acc/api/result/${encodeURIComponent(RESULT_ID)}`);
+  if (metaRes.status !== 200) {
+    statusEl.textContent = `无法读取结果 ${RESULT_ID}（HTTP ${metaRes.status}）`;
+    return;
+  }
+  meta = metaRes.body.result;
+  if (meta.state === 'failed') {
+    statusEl.textContent = '该结果未生成图像。';
+    statusEl.classList.add('err');
+    renderMeta();
+    return;
+  }
+  if (meta.state !== 'ok') {
+    statusEl.textContent = '首帧渲染中…';
+    renderMeta();
+    setTimeout(load, 700);
+    return;
+  }
+  const dataRes = await fetchJson(`/acc/api/result/${encodeURIComponent(RESULT_ID)}/data`);
+  if (dataRes.status !== 200) {
+    statusEl.textContent = `读取视图数据失败（HTTP ${dataRes.status}）`;
+    return;
+  }
+  payload = dataRes.body;
+  if (!payload.extent && Array.isArray(payload.range)) payload.extent = payload.range;
+  if (meta.state === 'accepted') {
+    // re-read state so the header reflects a settled result
+    const again = await fetchJson(`/acc/api/result/${encodeURIComponent(RESULT_ID)}`);
+    if (again.status === 200) meta = again.body.result;
+  }
+  statusEl.classList.add('hidden');
+  canvas.classList.remove('hidden');
+  $('hint').classList.remove('hidden');
+  renderMeta();
+  requestDraw();
+  window.addEventListener('resize', requestDraw);
+}
+
+load();
+</script>
+</body>
+</html>

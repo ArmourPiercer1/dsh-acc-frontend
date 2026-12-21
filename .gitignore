@@ -9,5 +9,13 @@ __pycache__/
 *.bp
 *.parquet
 *.gdf
+!samples/gpt-drift/demo.gdf
 *.sdds
 .DS_Store
+Backtrace.0.0
+.tools/
+.home/
+runs/
+
+# 本地 CST Online Help 副本（仅本地评审，不提交）
+reference/

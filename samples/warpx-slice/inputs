@@ -1,0 +1,59 @@
+# algo
+algo.maxwell_solver = "Yee"
+algo.particle_shape = 1
+
+# amr
+amr.max_grid_size = 96
+amr.max_level = 0
+amr.n_cell = 96 96 96
+
+# boundary
+boundary.field_hi = pec pec pec
+boundary.field_lo = pec pec pec
+boundary.particle_hi = absorbing absorbing absorbing
+boundary.particle_lo = absorbing absorbing absorbing
+
+# bunch
+bunch.charge = -1.602176634e-19
+bunch.initialize_self_fields = 1
+bunch.injection_style = "gaussian_beam"
+bunch.mass = 9.1093837015e-31
+bunch.momentum_distribution_type = "constant"
+bunch.npart = 2000
+bunch.npart_real = 500000000.0
+bunch.species_type = "electron"
+bunch.ux = 0.0
+bunch.uy = 0.0
+bunch.uz = 0.0
+bunch.x_m = 0.0
+bunch.x_rms = 2e-06
+bunch.y_m = 0.0
+bunch.y_rms = 2e-06
+bunch.z_m = 0.0
+bunch.z_rms = 4e-06
+
+# diagnostics
+diagnostics.diags_names = field
+
+# field
+field.diag_type = "Full"
+field.fields_to_plot = Ex Ey Ez
+field.file_prefix = "diags/field"
+field.format = "plotfile"
+field.intervals = 1
+field.write_species = 0
+
+# geometry
+geometry.dims = "3"
+geometry.prob_hi = 1.2e-05 1.2e-05 1.2e-05
+geometry.prob_lo = -1.2e-05 -1.2e-05 -1.2e-05
+
+# max_step
+max_step = 1
+
+# particles
+particles.species_names = bunch
+
+# warpx
+warpx.cfl = 0.99
+warpx.verbose = 0

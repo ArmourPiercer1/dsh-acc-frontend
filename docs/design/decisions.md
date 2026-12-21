@@ -1,5 +1,23 @@
 # 设计决策记录
 
+## 2026-12-16 · R5.1 视图层改用自写的 canvas 页，结果页为独立页
+
+R5 的默认路径是 ParaView 的 Python 接口加 trame Web 视口。实测在本机 headless（EGL）环境
+下这条路走不通：`pvpython` 里 `AMReXBoxLibGridReader → Slice → Surface` 只画出黑线，
+`Surface With Edges` 才有面；`vtkAMReXBoxLibGridReader` 的 cell array 默认全部关闭，必须先
+`UpdateInformation()` 再逐个 `SetCellArrayStatus`；把 `Header` 直接交给 reader 会 segfault。
+
+故视图层改为：用同一个 VTK reader（`vtkAMReXGridReader` 读 plotfile、easygdf 读 screen）取数，
+输出为带坐标轴/单位/extent 的 JSON，再由插件的 canvas 页绘制——等于自写视口，不做 ParaView
+代理层。取舍是缩放/平移/复位/悬停读数/色标都由自己实现（已在 headless Chromium 中逐项核对），
+换来的是可重复的 headless 出图和不依赖桌面版 ParaView 的运行时。
+
+结果入口按 70-delivery 第 20 行的允许路径实现为**独立标签页**（`/acc/view?id=…`，DSH 公开
+web 路由），明确记录为"独立页，未内嵌"，不伪装成宿主内嵌面板。trame 组件未使用。
+
+影响：验收表里的"ParaView 交互视图"实际指"经同一数据通路生成的交互场图/束斑图"；若后续
+需要真正的 ParaView 视口，需先在目标环境复现上述 headless 问题并给出渲染成功的证据。
+
 ## 2026-12-16 · R5 以 ParaView 做可留用的最小版本
 
 用户已指定 ParaView 和三项交付。为尽快拿到可审查的结果，取消 v0.2 中先做完整前端调研、再按六类视图推进的前置要求。当前顺序为 DSH Adapter → WarpX 一次展示 → GPT 数据适配与一次 GDF 展示。以两份求解器实际输出经同一工具在真实宿主中展示为本次验收终点。

@@ -1,0 +1,19 @@
+# acc-frontend bundle layer: one adapter row. The authorized sources are
+# logical ids only; each `path` is relative to `dataRoot` and must resolve
+# inside it at request time.
+- insert:
+    - id: acc-frontend
+      name: '@local/acc-frontend'
+      config:
+        dataRoot: '.'
+        sources:
+          - id: warpx-output
+            kind: warpx_plotfile
+            version: '1'
+            path: runs/warpx-demo/diags/field000001
+            label: WarpX field slice (demo plotfile)
+          - id: gpt-output
+            kind: gpt_gdf
+            version: '1'
+            path: samples/gpt-drift/demo.gdf
+            label: GPT screen spot (demo GDF)

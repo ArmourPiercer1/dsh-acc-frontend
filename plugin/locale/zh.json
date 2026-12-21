@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "ACC 交互视图",
+    "description": "把真实 WarpX plotfile 或 GPT GDF 的结果做成可读的交互视图。acc_show 返回 viewRef、固定的来源版本与摘要、图名、关键读数和 warnings；人从结果入口打开交互页。",
+    "detail": "docs/DETAIL.md"
+  }
+}

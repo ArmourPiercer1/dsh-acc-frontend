@@ -1,6 +1,14 @@
 # dsh-acc-frontend
 
-面向 DSH 的加速器与电子光学仿真结果展示区。**当前为 ParaView 最小演示计划，2026-12-16。尚未实现或安装验证。**
+面向 DSH 的加速器与电子光学仿真结果展示区。插件在 [`plugin/`](plugin/README.md)：一个工具
+`acc_show`，两个预设 `warpx_field_slice`（WarpX plotfile 的场切片）与 `gpt_screen_xy`
+（GPT GDF 的 screen 束斑）。已在真实 DSH 0.3.0-rc.1（web profile）里安装，并由真 Agent 调通
+两条预设（结果 `ok`）。
+
+看图的地方是 **DSH 右侧栏的「加速器」页签**：读者在右栏「开始」页点卡片才打开，不自动打开、
+不影响别的会话，布局按会话记忆；页签体是完整交互视口（滚轮缩放 / 拖拽平移 / 双击复位 /
+悬停读数 / 结果切换 / 全屏）。独立页 `/acc/view?id=…` 是次入口。实施记录与未证实项见
+[交付计划](docs/design/70-delivery.md)的 12-16 / 12-18 两节。
 
 ## 开发端从这里开始
 

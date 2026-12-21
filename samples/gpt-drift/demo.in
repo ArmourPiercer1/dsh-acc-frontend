@@ -1,0 +1,18 @@
+# Synthetic GPT deck: 1 MeV electron bunch drifting 0.5 m to a screen.
+# Produces a GDF containing a screen group (group_by=position) for the
+# acc_show preset gpt_screen_xy. Synthetic data only; no experiment input.
+
+if( !defined(nps) ) nps = 5000 ;
+
+E0 = 1e6 ;                      # kinetic energy [eV]
+G0 = 1 + E0/(me*c^2) ;          # Lorentz factor
+
+setparticles( "beam", nps, me, qe, 0 ) ;
+
+setxdist(   "beam", "g", 0, 0.5e-3, 3, 3 ) ;
+setydist(   "beam", "g", 0, 0.5e-3, 3, 3 ) ;
+setGdist(   "beam", "g", G0, 1e-3, 3, 3 ) ;
+setGBxdist( "beam", "g", 0, 2e-4, 3, 3 ) ;
+setGBydist( "beam", "g", 0, 2e-4, 3, 3 ) ;
+
+screen( "wcs", "I", 0.5 ) ;
