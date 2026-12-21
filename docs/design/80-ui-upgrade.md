@@ -1,6 +1,6 @@
 # 80 UI 升级计划 · 从一阶段最小查看器到六类视图工作区
 
-> 状态：**提案 + 评审 mock**，尚未进入 `70-delivery` 的验收顺序。
+> **提案与评审原型**。R6 仅采纳目录驱动的展示和后处理入口、结果导航等相关部分，具体以[当前交付计划](70-delivery.md)和[成果契约](83-services-and-figures.md)为准。六类视图与快捷交互不在本次验收范围。
 > 日期：2026-12-18 · 依 [00 产品](00-product.md) / [30 展示能力](30-workspace-and-ui.md) / [70 交付](70-delivery.md) / [decisions](decisions.md)。
 > 交付物：本计划；[`mock/ui-v2/index.html`](../../mock/ui-v2/index.html)（单文件，合成数据，**不证明宿主集成**）；CST 后处理/交互调研 [`81-cst-postprocessing-and-interaction.md`](81-cst-postprocessing-and-interaction.md)（手册副本在本地 `reference/`，gitignored）。
 > 证据分级沿用仓库约定：文档/契约 < harness < 真机 DOM/像素。mock 截图只属于评审稿证据。

@@ -1,6 +1,6 @@
 # 40 Tools、Skills 与代码扩展
 
-> v0.1 专题参考。保留授权和结构化调用约束。工具清单、诊断与 Skill 计划属于长期设想。首轮范围见[产品设计](00-product.md)和[交付计划](70-delivery.md)。
+> v0.1 专题参考。当前只实现了 `acc_show`。下一版以 [R6 契约](83-services-and-figures.md)为准，`acc_publish` 首先接收 PNG 单图和图组。下文的通用派生表发布、诊断及 Skill 留待后续。
 
 ## 1. 领域工具注册表
 

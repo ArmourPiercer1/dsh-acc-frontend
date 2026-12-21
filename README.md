@@ -12,13 +12,13 @@
 
 ## 开发端从这里开始
 
-**[ParaView 最小演示实施单](docs/design/70-delivery.md)** 包含工具参数、样例要求、参考接口和验收步骤。本次只做三件事。
+**下一版 R6 · 设计与实施计划，尚未实现。** 先读[开发顺序与验收脚本](docs/design/70-delivery.md)，再看[服务注册与图片发布契约](docs/design/83-services-and-figures.md)。
 
-1. 制作可安装的 DSH Adapter，真实 Agent 能调用 `acc_show` 打开交互视图。
-2. 用一份 WarpX 仿真结果展示场切片，优先 AMReX 原生输出。
-3. 开发 GPT Data Adapter，用 General Particle Tracer 产出的 GDF 展示粒子分布。
+1. 统一展示与后处理服务的运行时注册、查询、调用、注销和重启恢复。保留两条 `acc_show` 预设。
+2. 增加 `acc_publish`，接收 Agent 在已授权环境中生成的 PNG 单图与有序图组，支持版本修订。
+3. 在右栏和独立页统一浏览成果，支持缩略图、全屏组图、原图与历史版本。新图到达时保持当前审图位置。
 
-复用 ParaView。先交付这两张可交互的图，再决定完整前端。下面的产品范围供后续迭代参考。
+当前视口由 Canvas 绘制，参见[设计决策 R5.1 与 R6](docs/design/decisions.md)。本次不新增物理后处理、脚本执行器或快捷交互。下方为较长期的产品方向。
 
 ## 产品方向
 
@@ -32,7 +32,9 @@ Agent 在仿真后调用工具交付专业视图。研究者在常驻三维场�
 |---|---|
 | [00 产品设计](docs/design/00-product.md) | 产品边界、职责与四条审查旅程 |
 | [30 展示能力与前端专题](docs/design/30-workspace-and-ui.md) | 六类视图、束线绘图、操作要求、布局比较与调研任务 |
-| [70 交付计划](docs/design/70-delivery.md) | 当前开发范围、依赖、两次展示与验收 |
+| [70 交付计划](docs/design/70-delivery.md) | 下一版任务、依赖、宿主待验证项及历史验收 |
+| [83 服务与成果](docs/design/83-services-and-figures.md) | 注册接口、兼容映射、Agent 发布示例、图组及版本体验 |
+| [80 UI 原型](docs/design/80-ui-upgrade.md) | 评审参考，未纳入 R6 的菜单及交互留待以后 |
 | [决策记录](docs/design/decisions.md) | 首轮范围变更与原因 |
 
 ## 长期设计参考
@@ -45,6 +47,6 @@ v0.1 的[产品愿景](docs/design/vision-v0.1/00-product.md)、[共享工作区
 
 - [DSH Agent Team host seams](https://github.com/ArmourPiercer1/dsh-agent-team/blob/c25b947799b4a4ac9c66e409280c98a16d69a05e/docs/design/30-host-seams.md)、[manifest](https://github.com/ArmourPiercer1/dsh-agent-team/blob/c25b947799b4a4ac9c66e409280c98a16d69a05e/package.json)、[design index](https://github.com/ArmourPiercer1/dsh-agent-team/blob/c25b947799b4a4ac9c66e409280c98a16d69a05e/docs/design/README.md)：本设计参考的具体仓库快照，不能替代当前宿主公开 API 的编译与运行验证。
 - [openPMD standard](https://github.com/openPMD/openPMD-standard)、[openPMD-api](https://github.com/openPMD/openPMD-api)、[openPMD-viewer](https://github.com/openPMD/openPMD-viewer)、[openPMD-beamphysics](https://github.com/ChristopherMayes/openPMD-beamphysics)：格式与物理数据模型参考。
-- [ParaView](https://www.paraview.org/) 是默认可视化基础。具体版本、Web 组件与宿主挂载方式需通过真实演示验证。
+- [ParaView](https://www.paraview.org/) 是原型阶段的选型参考。实际交付采用 VTK / EasyGDF 取数与 Canvas 展示。
 
 仓库可见性、许可证、发布方式及确切宿主兼容矩阵未决定。勿把未完成的实现标记为已支持。
