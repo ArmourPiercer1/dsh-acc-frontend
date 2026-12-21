@@ -41,6 +41,7 @@ REG-01 时就核对下列宿主条件。某个接口缺失时继续完成不依�
 | 验收记录 | 当前 |
 |---|---|
 | REG-01 / REG-02 · 目录生命周期与两预设回归 | PASS（本地 177 项后端测试 + 真实 DSH Agent `acc_services`/`acc_invoke`；跨插件提供方挂载仍为 `HOST_SEAM_BLOCKER`） |
+| 产品化 · 根包与 GitHub 直装 | PASS（全新隔离 `DSH_HOME`：`dsh plugin --profile web add github:ArmourPiercer1/dsh-acc-frontend` 成功且自动加入 bundle 列表，无需 `allowBuilds`；`npm pack --dry-run` 清单通过；安装后的 DSH Web 打开 `/acc/view` 与右侧栏并读取 `acc/api/self`、合成发布记录；Python 与真实数据来源仍由部署配置） |
 | PUB-01 · 真 Agent 单图、图组、修订和失败原子性 | PASS（真实 DSH Agent：单图、修订 v2、3 图组、2×2 四图组与重启恢复；坏图/冲突/权限/原子失败由本地 177 项测试覆盖；宿主调用者/成果引用边界未证实） |
 | UI-01 · 两入口、窄栏与全屏、稳定焦点、版本回看 | PASS（正式 v6 工作区：本地真实插件路由下独立页 31 项、假宿主右栏 compact/wide；真机 DSH 复验右栏挂载、窄栏结果下拉、全屏三栏、图组网格、子栏添加/关闭、刷新重开与独立页。原生显示/后处理由本地真实路由覆盖，未在真机重新触发 Agent 生成原生视图） |
 | LIVE-01 · 宿主隔离、重启、注销与完整流程 | `PARTIAL` / `HOST_SEAM_BLOCKER`：DSH 本地构建 `0.3.0-rc.4-9e7a095` 上真 Agent、两入口、全屏 2×2、重启持久化、未登录 401 已验证；调用者/工作区隔离、宿主成果引用、跨插件提供方、卸载/升级与旧 rc.1 未验证 |

@@ -20,6 +20,7 @@
 | `plugin/web/client-ui.js` | 右侧栏 React 外壳：挂载共享工作区、注册页签与词典，不包含第二套业务 UI |
 | `plugin/web/viewer-ui.js` + `viewer.css` | 独立页最小外壳：挂载共享工作区并按当前结果更新 `?id=`；无外部资源、内嵌框架或绝对 URL |
 | `plugin/build-web.mjs` | 把 `web/` 源（core + workspace + 入口）生成到 `plugin/client.js` 与 `plugin/viewer/index.html`；`--check` 检查同步 |
+| 根 `package.json` + `cordis.patch.yml` + `locale/` + `client.js` | GitHub 直装的产品包 `dsh-acc-frontend`：`main`/exports 指向 `plugin/` 运行时，根客户端 bundle id 为 `dsh-acc-frontend`，根 patch 默认只带已入库的合成 GPT/GDF 示例源；`files` 列出运行时、元数据与示例源 |
 
 后续修改前端只改 `plugin/web/*`，然后运行 `node plugin/build-web.mjs`；生成的 `client.js` 与 `viewer/index.html` 一并提交。`tests/contract.mjs` 会执行 `--check`。
 
@@ -113,6 +114,7 @@
 - 启动时真实宿主暴露的缺陷（已修）：新 `index.js` 初版漏写 `export const name` / `export const inject = ['tools']`，真实 profile 报 `cannot get property "tools" without inject`，插件没有激活。补齐后无警告启动；`tests/contract.mjs` 增加静态回归断言。
 - 真实宿主暴露的第二个问题（已修）：DSH `WebResourceRoute` 只回答 GET/HEAD，`POST /acc/api/invoke` 最初被宿主 405 拦截；现 `/acc/api/invoke` 单独注册为 exact `handler` 路由（Node `IncomingMessage` 有界读取 JSON），其余只读资源仍用 `resource` 前缀路由。未授权 `curl` 访问 `/acc/api/results`、`/acc/view`、资产路由均返回 401。
 - 正式 v6 工作区替换后复验（2026-12-21，隔离 `DSH_HOME`，同一固定版本与端口）：右栏页签挂载共享工作区；默认窄栏显示当前结果下拉、下方检视器与图组单图查看；宿主全屏后进入三栏，数据树、图组网格与检视器可见；添加/关闭子栏、刷新重开、独立页三栏与图组查看均通过。该真机示例库为 4 项已发布成果（两个图组、两个单图版本）；原生显示/后处理与参数应用已在本地浏览器以真实插件路由覆盖，本轮未在真机重新触发 Agent 生成原生视图。截图：`runs/scratch/prod-dsh-01.png`、`prod-dsh-02-compact.png`、`prod-dsh-05-fullscreen.png`、`prod-dsh-07-standalone.png`。
+- 产品根包 GitHub 直装复验（2026-12-22，全新隔离 `DSH_HOME` 与可写 HOME/pnpm store）：从远端 `github:ArmourPiercer1/dsh-acc-frontend` 安装 `dsh-acc-frontend@0.2.0` 成功（无需 `allowBuilds`），profile `dsh.profile.bundles` 自动追加 `dsh-acc-frontend`，`--dump-config` 显示 `acc-frontend` 行及内置 GPT 示例源。用安装后的根包启动 DSH Web，`GET /acc/api/self` 返回 `2026-12-21.1` / `webServed: true` / `storeAvailable: true`；`npm pack --dry-run` 清单含运行时与示例源、无 `__pycache__`。在隔离 home 中用安装包后端写入合成 PNG 发布记录（渲染 Python 通过 `DSH_ACC_PYTHON` 指向示例环境），`/acc/view?id=pub-1-v1` 与真机右侧栏页签均显示该图、无 pageerror；右栏客户端来自根包 `client.js`（模块 id `dsh-acc-frontend`）。这一复验使用已有的本地会话脚手架打开右栏，不代表多用户/多工作区隔离；真实数据来源与自定义 Python 仍由部署者配置。
 - 真实 Agent 调用（使用 DSH 内置 Agent 与会话，工具调用成功后只回复“完成”）：
 
 | 工具 | 实际请求 | 结果 |

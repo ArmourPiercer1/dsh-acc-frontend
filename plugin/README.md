@@ -33,6 +33,15 @@ View/Result 并保留原结果。图组支持缩略图、列数网格（不足�
   静态图只读、添加/关闭子栏、主题、刷新、窄屏结果下拉与菜单边界；假宿主右栏的 React 挂载在
   compact/wide 两种宽度下冒烟通过。脚本在忽略目录 `runs/scratch/prod-viewer-flow.mjs`、
   `runs/scratch/prod-host-test.mjs`。
+- 打包与 GitHub 直装（2026-12-22）：全新隔离 `DSH_HOME` 中执行
+  `dsh plugin --profile web add github:ArmourPiercer1/dsh-acc-frontend` 成功，profile 写入
+  `dependencies["dsh-acc-frontend"] = "github:ArmourPiercer1/dsh-acc-frontend"` 且
+  `dsh.profile.bundles` 自动追加 `dsh-acc-frontend`；安装不需要 `allowBuilds`，`--dump-config` 显示
+  `acc-frontend` 层与内置 GPT 示例源。由安装在 profile 中的根包启动 DSH Web：`/acc/api/self` 返回
+  `version: "2026-12-21.1"`、`webServed: true`、`storeAvailable: true`；用已安装包后端写入一张
+  合成 PNG 发布记录后，`/acc/view?id=pub-1-v1` 正常挂载图片查看，真机右侧栏「加速器」页签加载根包
+  客户端 bundle 并显示同一结果，无 pageerror。`npm pack --dry-run` 与 tarball 隔离安装同样通过；
+  清单含运行时、locale/icon/detail、GPT 示例源，不含 `__pycache__` 或本机路径/凭据。
 - 真实 DSH Web：本地构建 `0.3.0-rc.4-9e7a095`（web profile，隔离可写 `DSH_HOME`，端口 7321）。
   正式 v6 工作区复验：右栏页签挂载、窄栏结果下拉、全屏三栏与数据树、图组网格、添加/关闭子栏、
   刷新重开、独立页三栏均通过；当前真机示例库为 4 项已发布成果。原生显示/后处理与参数应用已在

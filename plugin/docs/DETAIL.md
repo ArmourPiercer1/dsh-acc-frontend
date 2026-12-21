@@ -35,6 +35,17 @@
 - **资源**：独立页自包含 CSS，无外部字体/脚本/框架；`plugin/web/*` 是源，`node build-web.mjs`
   生成 `client.js` 与 `viewer/index.html`。
 
+## 安装
+
+```sh
+dsh plugin --profile web add github:ArmourPiercer1/dsh-acc-frontend
+```
+
+根产品包 `dsh-acc-frontend` 已含预构建客户端与独立页，无需 `prepare` 或 `allowBuilds`。安装包自带
+合成 GPT/GDF 示例源；真实来源、可写 `stateDir` 与 Python 解释器（渲染/PNG 解码需要 VTK、easygdf、
+Pillow）在 profile 的 `cordis.patch.yml` 中按 `id: acc-frontend` 覆盖。开发环境仍可
+`dsh plugin --profile web add link:<repo>/plugin` 链接本地 `plugin/` 包。
+
 ## 边界
 
 只接受配置授权的逻辑来源与 `artifact://` 图片引用，拒绝任意路径、URL、脚本或 HTML；错误信息脱敏。
