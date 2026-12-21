@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "ACC 结果与服务",
+    "description": "在右侧栏与独立页共用工作区中查看加速器结果、版本化 PNG 图片与图组，并共享展示与后处理服务目录。acc_show 保留兼容预设；acc_services、acc_invoke 与 acc_publish 覆盖统一注册表和成果发布。",
+    "detail": "plugin/docs/DETAIL.md"
+  }
+}

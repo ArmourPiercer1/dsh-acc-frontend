@@ -1,5 +1,18 @@
 # 设计决策记录
 
+## 2026-12-21 · 根包产品化，支持 `dsh plugin add github:…` 直装
+
+状态为**已实施（2026-12-21）**。此前只有 `plugin/` 子目录是可安装包，仓库根没有 `package.json`，因此
+`dsh plugin --profile web add github:ArmourPiercer1/dsh-acc-frontend` 无法把本仓作为 bundle 安装。
+
+| 原有做法 | 本次决定 | 原因与验收影响 |
+|---|---|---|
+| 仅 `plugin/` 提供 bundle manifest、客户端与 locale | 仓库根新增 `dsh-acc-frontend` 产品包：`main`/exports 指向 `plugin/` 运行时，根 `cordis.patch.yml` 插入自身，根 `locale/` 与 `icon` 提供插件元数据，根 `client.js` 使用 `dsh-acc-frontend` 模块 id | 另一台 DSH 可直接执行 `dsh plugin --profile web add github:ArmourPiercer1/dsh-acc-frontend`；GitHub 安装拉取源码，因此客户端与独立页必须预构建并入库，不依赖 `prepare` 或 `allowBuilds`。 |
+| 默认配置引用未入库的 `runs/warpx-demo` 路径；Python 只指向仓库 `.tools` 环境 | 根包默认只带已入库的合成 GPT/GDF 示例源；Python 解析顺序为 `config.python` → `DSH_ACC_PYTHON` → 包内 `.tools`（存在时）→ `python3`；真实来源、可写 `stateDir` 在 profile patch 中配置 | 安装即可加载插件并打开空态/示例视图；不把本机 `.tools`、其他仓库数据或凭据带进发布包。真实 WarpX/自定义来源仍需用户配置并被授权根校验。 |
+| 本地 `plugin/` 包名 `@local/acc-frontend` | 根产品包名 `dsh-acc-frontend`；本地开发包保留 `@local/acc-frontend`，两者共享后端与工作区源，构建脚本生成两个仅模块 id 不同的客户端 bundle | 不破坏已有本地 link profile；产品入口与本地开发入口都能加载同一 UI。未发布到 npm、未指定许可证、未改仓库可见性。 |
+
+验证要求：在全新隔离 `DSH_HOME` 中按上述 GitHub 命令安装、检查 profile 依赖/bundle、启动 Web 打开页签并读取 `/acc/api/self`；用 `npm pack --dry-run` 验证文件清单。真实 DSH 安装证据与未证实项记录在 84 实施记录。
+
 ## 2026-12-21 · 正式前端采用 v6 三栏工作区（取代简化单栏）
 
 状态为**已实施（2026-12-21）**。用户评审 `mock/r6` 后要求把已确认的 v6 风格预览转为正式前端；此前基于简化的单栏预览无法清楚说明“选数据、选展示方式、快捷后处理”，被用户明确否定。

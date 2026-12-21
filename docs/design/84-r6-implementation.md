@@ -97,7 +97,7 @@
 
 | 命令 | 覆盖 | 结果 |
 |---|---|---|
-| `node tests/contract.mjs` | manifest/patch/client/viewer/locale 静态契约、生成物同步、`inject = ['tools']`、invoke 路由类型、无机器路径/凭据 | PASS，30 项 |
+| `node tests/contract.mjs` | 本地包与产品根包 manifest/patch/exports、生成物同步、产品根包文件清单与示例源、locale/icon/detail、`inject = ['tools']`、invoke 路由类型、无机器路径/凭据 | PASS，54 项 |
 | `node tests/harness.mjs` | 假 ctx + 真 HTTP：两条旧预设、拒绝码、页面绑定、self、无 web 的 headless 注册、右侧栏静态契约 | PASS，76 项 |
 | `node tests/r6-backend.mjs` | 服务注册/参数 schema/生命周期、动态测试提供方（重命名合成表列 + 复用散点绘制语义的 renderer）、注销阻断与旧 View 固定、禁用重启、发布幂等/冲突/修订/图组/坏图/符号链接/上限/原子失败/资产缺失、存储重启、HTTP 路由与查看页 | PASS，177 项 |
 | `node plugin/build-web.mjs --check` | `web/` 源与生成物一致 | PASS |

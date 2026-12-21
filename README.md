@@ -9,12 +9,30 @@
 
 **R6 已实现**，本地自动化与真实 DSH Web（本地构建 `0.3.0-rc.4-9e7a095`，web profile）验收记录见[服务与成果实施记录](docs/design/84-r6-implementation.md)与[交付计划](docs/design/70-delivery.md)。仍有多项 `HOST_SEAM_BLOCKER`（跨调用者/工作区隔离、宿主管理的成果引用、跨插件提供方、卸载演练等）未证实，见实施记录第 6 节。本仓库只使用合成材料。
 
+## 安装（GitHub 直装）
+
+仓库根目录是可直接安装的 DSH bundle `dsh-acc-frontend`，包含预构建的 `client.js`、独立查看页和
+合成 GPT/GDF 示例源，没有 `prepare` 或构建脚本，因此不需要配置 pnpm `allowBuilds`：
+
+```sh
+dsh plugin --profile web add github:ArmourPiercer1/dsh-acc-frontend
+```
+
+`dsh plugin` 自动把该 bundle 加入 profile 并写入依赖；重启 DSH（或让宿主重载 profile patch 层）
+后，在新会话工具表应看到 `acc_show`、`acc_services`、`acc_invoke`、`acc_publish`。要求 Node
+`>=22` 与 DSH `^0.3.0-rc.1`。真实数据来源、可写 `stateDir` 与 Python 解释器（需要 VTK、
+easygdf、Pillow；默认回退 `python3`）在 profile 的 `cordis.patch.yml` 中按 `id: acc-frontend`
+覆盖；字段说明见 [plugin/README.md](plugin/README.md#配置)。
+
+开发时仍可直接链接本地 `plugin/` 包：`dsh plugin --profile web add link:<repo>/plugin`（包名
+`@local/acc-frontend`）。产品根包与本地包共享同一后端和 v6 工作区实现。
+
 ## 开发端从这里开始
 
 先读[开发顺序与验收脚本](docs/design/70-delivery.md)，再看[服务注册与图片发布契约](docs/design/83-services-and-figures.md)与[实施记录](docs/design/84-r6-implementation.md)。
 
 - 修改前端源 `plugin/web/*` 后运行 `node plugin/build-web.mjs`；`node plugin/build-web.mjs --check` 验证 `client.js` 和 `viewer/index.html` 与源同步。
-- 本地验证：`node tests/contract.mjs`、`node tests/harness.mjs`、`node tests/r6-backend.mjs`（后二者需要示例 Python 环境的 VTK/easygdf/Pillow）。当前通过项数分别为 30、76、177。
+- 本地验证：`node tests/contract.mjs`、`node tests/harness.mjs`、`node tests/r6-backend.mjs`（后二者需要示例 Python 环境的 VTK/easygdf/Pillow）。当前通过项数分别为 54、76、177。
 - 真实宿主验证步骤、版本与限制见实施记录第 5-6 节；不要把本地 harness/截图当作多工作区或宿主隔离证据。
 
 本次只把已评审的 v6 风格工作区接入正式入口；不新增物理后处理算法、脚本执行器或三维重构。下方为较长期的产品方向。

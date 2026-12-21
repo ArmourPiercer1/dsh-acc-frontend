@@ -2844,7 +2844,7 @@ const AccWorkspace = (() => {
 /* React shell for the DSH right-sidebar page tab. The shared workspace owns the
  * v6-style three-column UI and talks only to the public /acc/api routes. */
 const NS = 'accFrontend'
-const TYPE_ID = '@local/acc-frontend'
+const TYPE_ID = 'dsh-acc-frontend'
 const KIND = 'acc'
 
 const zh = AccWorkspace.texts.zh

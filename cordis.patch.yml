@@ -1,0 +1,15 @@
+# Installable bundle layer for the GitHub/package entry. The plugin row points
+# at this package; dataRoot defaults to the installed package root, which ships
+# the synthetic GPT/GDF sample below. Add your own authorized sources in the
+# profile's cordis.patch.yml (id: acc-frontend) when using real data.
+- insert:
+    - id: acc-frontend
+      name: 'dsh-acc-frontend'
+      config:
+        rootAlias: demo
+        sources:
+          - id: gpt-output
+            kind: gpt_gdf
+            version: '1'
+            path: samples/gpt-drift/demo.gdf
+            label: GPT screen spot (demo GDF)

@@ -134,7 +134,8 @@ export function createAccBackend(config = {}, options = {}) {
   const log = options.log ?? (() => {})
   const dataRoot = resolve(REPO_ROOT, config.dataRoot ?? '.')
   const rootAlias = typeof config.rootAlias === 'string' && config.rootAlias ? config.rootAlias : 'demo'
-  const python = config.python || process.env.DSH_ACC_PYTHON || join(REPO_ROOT, '.tools', 'envs', 'demo', 'bin', 'python')
+  const bundledPython = join(REPO_ROOT, '.tools', 'envs', 'demo', 'bin', 'python')
+  const python = config.python || process.env.DSH_ACC_PYTHON || (existsSync(bundledPython) ? bundledPython : 'python3')
   const stateDir = config.stateDir
     ? (isAbsolute(config.stateDir) ? config.stateDir : resolve(dataRoot, config.stateDir))
     : join(dataRoot, 'runs', 'acc-state')

@@ -1,0 +1,58 @@
+{
+  "name": "dsh-acc-frontend",
+  "version": "0.2.0",
+  "description": "Agent-first accelerator results for DeepSeek Harness: a shared v6-style three-column workspace, right-rail and standalone viewers, and tools for display/post-processing services and versioned PNG figure publishing.",
+  "type": "module",
+  "main": "./plugin/index.js",
+  "icon": "./plugin/icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ArmourPiercer1/dsh-acc-frontend.git"
+  },
+  "exports": {
+    ".": "./plugin/index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./plugin/icon.svg"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.1"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "files": [
+    "client.js",
+    "cordis.patch.yml",
+    "locale",
+    "samples/gpt-drift/demo.gdf",
+    "plugin/index.js",
+    "plugin/icon.svg",
+    "plugin/lib",
+    "plugin/render/image_tool.py",
+    "plugin/render/render_source.py",
+    "plugin/viewer",
+    "plugin/docs",
+    "plugin/README.md",
+    "plugin/web",
+    "plugin/build-web.mjs"
+  ],
+  "scripts": {
+    "build:web": "node plugin/build-web.mjs",
+    "check:web": "node plugin/build-web.mjs --check",
+    "test": "node tests/contract.mjs && node tests/harness.mjs && node tests/r6-backend.mjs"
+  }
+}

@@ -26,7 +26,7 @@ View/Result 并保留原结果。图组支持缩略图、列数网格（不足�
 
 ## 当前验证状态（2026-12-21）
 
-- 本地：`tests/contract.mjs` 30 项、`tests/harness.mjs` 76 项、`tests/r6-backend.mjs` 177 项通过；
+- 本地：`tests/contract.mjs` 54 项、`tests/harness.mjs` 76 项、`tests/r6-backend.mjs` 177 项通过；
   `tests/check_values.py` 切片逐 cell 数值核对通过；`build-web.mjs --check` 通过。
 - 本地浏览器（真实插件路由）：独立页正式工作区流程 31 项通过，覆盖数据树、子栏、展示菜单与不可用
   原因、场切片后处理生成派生视图并自动选中、散点参数应用、图组网格/单图、版本切换保留缩放、
@@ -44,35 +44,43 @@ View/Result 并保留原结果。图组支持缩略图、列数网格（不足�
 
 ## 安装
 
-1. **GUI**：Plugins → Add plugin，填本目录的 `<repo>/plugin`。
-2. **CLI**：在 profile 目录添加包引用，并把包名加入 `dsh.profile.bundles`（patch 层只在 bundle 列表
-   中生效）：
+### GitHub 直装（产品入口）
 
-   ```sh
-   dsh plugin --profile web add link:<repo>/plugin
-   # 再把 "@local/acc-frontend" 加入 ~/.dsh/profiles/web/package.json 的 dsh.profile.bundles
-   ```
+根包 `dsh-acc-frontend` 是可直接安装的 DSH bundle，已包含构建好的 `client.js` 与独立页，没有
+`prepare`/构建脚本，不需要处理 pnpm 的 `allowBuilds`：
 
+```sh
+dsh plugin --profile web add github:ArmourPiercer1/dsh-acc-frontend
+```
+
+`dsh plugin` 会把依赖写入 profile 并自动把 `dsh-acc-frontend` 追加到 `dsh.profile.bundles`。
 必须重启 DSH（或让宿主重载 profile patch 层）。重启后新开会话检查工具表应出现 `acc_show`、
 `acc_services`、`acc_invoke`、`acc_publish`，`GET /acc/api/self` 应返回 `version: "2026-12-21.1"`
-和 `storeAvailable: true`。工具表在会话启动时快照。
+和 `storeAvailable: true`。工具表在会话启动时快照。需要 Node `>=22` 与 DSH `^0.3.0-rc.1`。
+GitHub 仓库若需认证，由安装该 DSH 的环境提供 Git 凭据；需要可复现部署时可锁定提交：
+`github:ArmourPiercer1/dsh-acc-frontend#<commit>`。
+
+根包自带合成 GPT/GDF 示例源（`acc://demo/sources/gpt-output/v1`，数据根默认为安装包根），
+打开右侧栏「加速器」或在独立页 `/acc/view?id=…` 查看；真实数据、WarpX 来源和可写持久目录
+在 profile 的 `cordis.patch.yml` 里覆盖 `id: acc-frontend` 的配置（见下）。
+
+### 本地开发安装
+
+1. **GUI**：Plugins → Add plugin，填本目录的 `<repo>/plugin`。
+2. **CLI**：`dsh plugin --profile web add link:<repo>/plugin`（本地包名为
+   `@local/acc-frontend`，与根产品包共用工作区与后端实现，仅客户端 bundle id 不同）。
 
 ## 配置
 
-`cordis.patch.yml` 默认配置：
+GitHub 安装包的 `cordis.patch.yml` 默认配置：
 
 ```yaml
 - insert:
     - id: acc-frontend
-      name: '@local/acc-frontend'
+      name: 'dsh-acc-frontend'
       config:
-        dataRoot: '.'
+        rootAlias: demo
         sources:
-          - id: warpx-output
-            kind: warpx_plotfile
-            version: '1'
-            path: runs/warpx-demo/diags/field000001
-            label: WarpX field slice (demo plotfile)
           - id: gpt-output
             kind: gpt_gdf
             version: '1'
@@ -80,22 +88,47 @@ View/Result 并保留原结果。图组支持缩略图、列数网格（不足�
             label: GPT screen spot (demo GDF)
 ```
 
+本地 `plugin/` 包的 `cordis.patch.yml` 仍带仓库演示用 WarpX 来源
+（`runs/warpx-demo/diags/field000001`）。安装到其他 DSH 后，在自己的
+`$DSH_HOME/profiles/web/cordis.patch.yml` 中按 `id: acc-frontend` 覆盖配置即可加入自己的来源、
+数据根和 Python 解释器：
+
+```yaml
+- id: acc-frontend
+  config:
+    dataRoot: /path/to/your/data-root
+    stateDir: /path/to/writable/acc-state
+    sources:
+      - id: my-warpx
+        kind: warpx_plotfile
+        version: '1'
+        path: runs/my-case/diags/field000001
+        label: My WarpX field
+      - id: gpt-output
+        kind: gpt_gdf
+        version: '1'
+        path: samples/gpt-drift/demo.gdf
+        label: GPT screen spot (demo GDF)
+```
+
 可选配置：
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
 | `rootAlias` | `demo` | 逻辑引用前缀；来源必须是 `acc://<rootAlias>/sources/<id>/v<version>` |
-| `dataRoot` | `.` | 授权数据根；所有来源 `realpath` 后必须在其内部 |
+| `dataRoot` | 相对包根（即 `.`） | 授权数据根；所有来源 `realpath` 后必须在其内部 |
 | `artifactRoot` | `runs/acc-artifacts` | `acc_publish` 的 `artifact://<artifactAlias>/<rel>` 授权根（相对 `dataRoot` 或绝对路径） |
 | `artifactAlias` | 等于 `rootAlias` | `artifact://` 的逻辑根名 |
-| `stateDir` | `runs/acc-state` | 插件自有持久目录：`state.json`、`catalog.json`、`blobs/` |
-| `python` | `DSH_ACC_PYTHON` 或 `<repo>/.tools/envs/demo/bin/python` | 渲染器与 PNG 校验/缩略图所用解释器；需 VTK、easygdf、Pillow |
+| `stateDir` | 相对 `dataRoot` 的 `runs/acc-state` | 插件自有持久目录：`state.json`、`catalog.json`、`blobs/`；部署时建议指向可写目录 |
+| `python` | `DSH_ACC_PYTHON`，否则包内 `.tools/envs/demo/bin/python`（存在时），否则 `python3` | 渲染器与 PNG 校验/缩略图所用解释器；需 VTK、easygdf、Pillow |
 | `approvedProviders` | `['acc.builtin']` | 允许在运行时绑定服务的提供方 id；测试提供方 `test.provider` 只在测试配置中出现 |
 | `services.disabled` | 无 | 启动时禁用的精确 `id@version` 列表；运行时停用同样以 `disabledServices` 写入 `state.json` |
 | `limits` | 见 84 第 3 节 | 图片字节/尺寸/像素、图组数量与总量、列数等上限可覆盖 |
 
 来源引用与 artifact 引用均由配置授权根解析，**工具不接受文件路径、外部 URL 或自报身份**。解析
-执行 `realpath` 包含校验并拒绝符号链接逃逸；失败为带 code 的脱敏错误（不含本机路径）。
+执行 `realpath` 包含校验并拒绝符号链接逃逸；失败为带 code 的脱敏错误（不含本机路径）。安装包
+不会把其他 DSH 的数据目录或凭据打进包内；`.tools` 演示 Python 环境不属于发布包，安装在新的
+机器上时请提供满足上表依赖的 `python`/`DSH_ACC_PYTHON`。
 
 ## 工具参考
 
@@ -209,7 +242,7 @@ enabled=false 的服务显示 `SERVICE_DISABLED`；未安装或仅规划项目�
 ## 测试
 
 ```sh
-node tests/contract.mjs      # 30 项：manifest/patch/生成物同步/静态契约/无绝对路径与凭据
+node tests/contract.mjs      # 54 项：本地/产品根包 manifest、patch、生成物同步、静态契约与无绝对路径/凭据
 node tests/harness.mjs       # 76 项：假 ctx + 真 HTTP，旧预设、拒绝码、页面、无 web 注册、右栏契约
 node tests/r6-backend.mjs    # 177 项：服务生命周期、测试提供方、发布/幂等/修订/图组/原子失败/重启/HTTP
 node plugin/build-web.mjs --check

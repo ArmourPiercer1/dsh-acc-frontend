@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "ACC results and services",
+    "description": "Show accelerator results in a shared right-rail and standalone workspace, inspect versioned PNG figures and groups, and share the display/post-processing service catalog. acc_show keeps its compatibility presets; acc_services, acc_invoke and acc_publish cover the shared registry and figure publishing.",
+    "detail": "plugin/docs/DETAIL.md"
+  }
+}
