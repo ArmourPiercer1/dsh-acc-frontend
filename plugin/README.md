@@ -19,6 +19,8 @@ PNG 单图与有序图组纳入同一结果区。当前提供四个工具：
 真实宿主证据见[84 实施记录](../docs/design/84-r6-implementation.md)。未证实的宿主条件见文末
 `HOST_SEAM_BLOCKER`。
 
+**只想快速看界面**：打开 [`mock/r6/index.html`](../mock/r6/index.html) 或 [`mock/ui-v2/index.html`](../mock/ui-v2/index.html)（同一份单文件、合成数据、无外部资源；可切换图组 v2/v1、单图、未关联运行、原生视图与未预览 Result）。它是 R6 评审预览，不是正式入口；R6 之前的 v6 原型归档在 [`mock/ui-v2/index-v6.html`](../mock/ui-v2/index-v6.html)。
+
 ## 当前验证状态（2026-12-21）
 
 - 本地：`tests/contract.mjs` 30 项、`tests/harness.mjs` 76 项、`tests/r6-backend.mjs` 177 项通过；

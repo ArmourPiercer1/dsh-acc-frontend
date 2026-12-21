@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>acc · R6 UI 预览</title>
+<style>
+  :root {
+    color-scheme: light;
+    --dsw-alias-label-primary: #16181d;
+    --dsw-alias-label-secondary: #6b7280;
+    --dsw-alias-border-l2: #d6dae1;
+    --dsw-alias-link: #2563eb;
+    --dsw-alias-label-error: #b91c1c;
+    --dsw-alias-state-success-primary: #15803d;
+    --dsw-alias-state-error-primary: #b91c1c;
+    --dsw-alias-state-warn-primary: #9a3412;
+    --dsw-alias-state-warn-label: #9a3412;
+    --dsw-alias-state-warn-tertiary: #fff7ed;
+    --dsw-alias-state-warn-secondary: #fed7aa;
+    --dsw-alias-bg-layer-1: #f7f8fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; flex-direction: column; height: 100vh; background: #eef1f5;
+    color: var(--dsw-alias-label-primary);
+    font: 13px/1.45 ui-sans-serif, system-ui, "Segoe UI", "Noto Sans SC", sans-serif;
+  }
+  #demo-bar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-width: 0;
+    padding: 5px 10px; border-bottom: 1px solid #d5dbe5; background: #ffffff;
+    font-size: 11px; color: #556071;
+  }
+  #demo-bar strong { color: #1f2937; font-weight: 600; white-space: nowrap; }
+  #demo-select {
+    height: 24px; max-width: 240px; font: inherit; font-size: 11px;
+    border: 1px solid #d5dbe5; border-radius: 4px; background: #fff; color: #1f2937;
+  }
+  #demo-note { color: #7b8594; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  #shell {
+    flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; overflow: hidden;
+    background: #ffffff;
+  }
+  #app { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; }
+  .acc-root {
+    flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; box-sizing: border-box;
+    padding: 10px 10px 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden;
+  }
+  .acc-header { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .acc-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .acc-title {
+    flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12.5px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .acc-chip {
+    flex: 0 0 auto; font-size: 10px; line-height: 15px; padding: 0 6px; border-radius: 999px;
+    border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary);
+    white-space: nowrap;
+  }
+  .acc-chip.ok { color: var(--dsw-alias-state-success-primary); }
+  .acc-chip.fail { color: var(--dsw-alias-label-error); }
+  .acc-chip.wait { color: var(--dsw-alias-state-warn-primary); }
+  .acc-chip.info { color: var(--dsw-alias-link); }
+  .acc-submeta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
+    font-size: 10.5px; color: var(--dsw-alias-label-secondary); min-width: 0;
+  }
+  .acc-submeta > span { min-width: 0; overflow-wrap: anywhere; }
+  .acc-versions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 10.5px; color: var(--dsw-alias-label-secondary); }
+  .acc-version-btn {
+    height: 20px; padding: 0 6px; font: inherit; font-size: 10px; border-radius: 4px;
+    border: 1px solid var(--dsw-alias-border-l2); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer;
+  }
+  .acc-version-btn.active { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-link); font-weight: 600; }
+  .acc-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
+  .acc-btn {
+    flex: 0 0 auto; height: 23px; padding: 0 7px; font: inherit; font-size: 11px;
+    color: var(--dsw-alias-label-primary); background: transparent;
+    border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px; cursor: pointer;
+  }
+  .acc-btn.link { color: var(--dsw-alias-link); }
+  .acc-btn:disabled { opacity: .55; cursor: default; }
+  .acc-stage {
+    position: relative; flex: 1 1 auto; min-height: 140px; min-width: 0;
+    border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; overflow: hidden;
+    background: var(--dsw-alias-bg-layer-1); display: flex; flex-direction: column;
+  }
+  .acc-stage-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .acc-viewer { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .acc-image-area {
+    position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden;
+    background: var(--dsw-alias-bg-layer-1); touch-action: none; user-select: none; cursor: grab;
+  }
+  .acc-image-area.dragging { cursor: grabbing; }
+  .acc-image {
+    position: absolute; left: 50%; top: 50%; max-width: none; max-height: none;
+    transform-origin: center center; pointer-events: none; user-select: none;
+  }
+  .acc-zoom-badge {
+    position: absolute; right: 5px; bottom: 5px; font-size: 9.5px; padding: 0 4px;
+    border-radius: 3px; color: var(--dsw-alias-label-secondary);
+    background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2);
+    pointer-events: none;
+  }
+  .acc-controls {
+    flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+    padding: 4px 5px; border-top: 1px solid var(--dsw-alias-border-l2);
+  }
+  .acc-ctrl {
+    height: 21px; padding: 0 6px; font: inherit; font-size: 10.5px; color: var(--dsw-alias-label-primary);
+    background: transparent; border: 1px solid var(--dsw-alias-border-l2); border-radius: 4px; cursor: pointer;
+  }
+  .acc-pct { margin-left: auto; font-size: 10px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+  .acc-caption { flex: 1 1 120px; min-width: 0; font-size: 10px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc-thumbs {
+    flex: 0 0 auto; display: flex; gap: 4px; padding: 4px 5px; overflow-x: auto;
+    border-top: 1px solid var(--dsw-alias-border-l2);
+  }
+  .acc-thumb {
+    flex: 0 0 auto; width: 38px; height: 34px; padding: 2px; border-radius: 4px;
+    border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1); cursor: pointer;
+  }
+  .acc-thumb.active { border-color: var(--dsw-alias-link); box-shadow: 0 0 0 1px var(--dsw-alias-link); }
+  .acc-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .acc-grid-shell { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 6px; gap: 5px; }
+  .acc-grid { flex: 1 1 auto; min-height: 0; display: grid; gap: 6px; grid-auto-rows: minmax(0, 1fr); }
+  .acc-grid-cell {
+    min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+    padding: 3px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l2);
+    background: var(--dsw-alias-bg-layer-1); color: inherit; cursor: pointer;
+  }
+  .acc-grid-cell.active { border-color: var(--dsw-alias-link); box-shadow: 0 0 0 1px var(--dsw-alias-link); }
+  .acc-grid-img-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .acc-grid-img-wrap img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+  .acc-grid-caption { flex: 0 0 auto; font-size: 9.5px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc-grid-empty { min-height: 0; border-radius: 4px; border: 1px dashed var(--dsw-alias-border-l2); }
+  .acc-grid-foot { flex: 0 0 auto; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+  .acc-notice {
+    height: 100%; min-height: 120px; display: flex; align-items: center; justify-content: center;
+    padding: 12px 14px; text-align: center; color: var(--dsw-alias-label-secondary);
+    font-size: 11.5px; line-height: 1.5; white-space: pre-wrap;
+  }
+  .acc-notice.error { color: var(--dsw-alias-label-error); }
+  .acc-hint {
+    flex: 0 0 auto; min-height: 13px; font-size: 10px; color: var(--dsw-alias-label-secondary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  .acc-facts { flex: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 8px; font-size: 10.5px; min-width: 0; }
+  .acc-facts dt { color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+  .acc-facts dd {
+    margin: 0; color: var(--dsw-alias-label-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .acc-warn {
+    flex: 0 0 auto; font-size: 10.5px; line-height: 1.4; padding: 3px 6px; border-radius: 4px;
+    color: var(--dsw-alias-state-warn-label); background: var(--dsw-alias-state-warn-tertiary);
+    border: 1px solid var(--dsw-alias-state-warn-secondary); max-height: 76px; overflow-y: auto;
+  }
+  .acc-source { flex: 0 0 auto; font-size: 10px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc-list-wrap {
+    flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: 38%;
+    border-top: 1px solid var(--dsw-alias-border-l2); padding-top: 5px; gap: 4px;
+  }
+  .acc-list-head { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--dsw-alias-label-secondary); }
+  .acc-list-head strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+  .acc-list { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+  .acc-group { display: flex; flex-direction: column; gap: 2px; }
+  .acc-group-head { display: flex; align-items: center; gap: 5px; padding-left: 2px; font-size: 10px; color: var(--dsw-alias-label-secondary); min-width: 0; }
+  .acc-group-head span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc-row {
+    display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; padding: 3px 4px;
+    border-radius: 5px; border: 1px solid transparent; background: transparent; text-align: left;
+    color: inherit; cursor: pointer; font: inherit;
+  }
+  .acc-row.active { background: var(--dsw-alias-bg-layer-1); border-color: var(--dsw-alias-link); }
+  .acc-thumbbox {
+    flex: 0 0 auto; width: 32px; height: 32px; border-radius: 4px; overflow: hidden;
+    border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .acc-thumbbox img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .acc-glyph { font-size: 8.5px; line-height: 1.15; text-align: center; color: var(--dsw-alias-label-secondary); padding: 2px; word-break: break-all; }
+  .acc-rowtext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .acc-rowtitle { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc-rowmeta { font-size: 9.5px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc-currenttag {
+    flex: 0 0 auto; font-size: 9px; color: var(--dsw-alias-link);
+    border: 1px solid var(--dsw-alias-border-l2); border-radius: 999px; padding: 0 4px;
+  }
+  .acc-menu { position: relative; font-size: 10.5px; }
+  .acc-menu > summary { list-style: none; cursor: pointer; user-select: none; padding: 2px 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 4px; color: var(--dsw-alias-link); width: max-content; }
+  .acc-menu > summary::-webkit-details-marker { display: none; }
+  .acc-menu-body {
+    position: absolute; z-index: 5; left: 0; top: 24px; width: 236px; max-height: 250px; overflow-y: auto;
+    padding: 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 5px;
+    background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 6px;
+  }
+  .acc-menu-service { display: flex; flex-direction: column; gap: 3px; padding-bottom: 5px; border-bottom: 1px solid var(--dsw-alias-border-l2); }
+  .acc-menu-service:last-child { border-bottom: 0; padding-bottom: 0; }
+  .acc-menu-service strong { font-size: 10.5px; }
+  .acc-menu-muted { font-size: 10px; line-height: 1.35; color: var(--dsw-alias-label-secondary); }
+  .acc-field { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; font-size: 9.5px; color: var(--dsw-alias-label-secondary); }
+  .acc-range-row { display: flex; align-items: center; gap: 4px; }
+  .acc-range-row input { flex: 1 1 auto; min-width: 0; accent-color: var(--dsw-alias-link); }
+  .acc-native-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
+  .acc-native-wrap canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  .acc-preview-note { font-size: 10px; color: var(--dsw-alias-link); }
+  @media (max-width: 520px) {
+    #demo-note { display: none; }
+    #demo-bar { padding: 4px 6px; gap: 6px; }
+    #demo-select { max-width: 190px; }
+  }
+</style>
+</head>
+<body>
+<div id="demo-bar">
+  <strong>R6 UI 预览</strong>
+  <select id="demo-select" aria-label="预览样例"></select>
+  <span id="demo-note">静态合成数据，仅供快捷评审；正式入口是 DSH 右栏「加速器」页签与 /acc/view 独立页</span>
+</div>
+<div id="shell"><div id="app"></div></div>
+<script>
+(() => {
+  'use strict'
+  const app = document.getElementById('app')
+  const select = document.getElementById('demo-select')
+
+  /* ---------- synthetic images (inline SVG data URLs; no external assets) ---------- */
+  const svg = (kind, bg1, bg2, fg) => {
+    const shapes = {
+      ellipse: '<ellipse cx="320" cy="230" rx="190" ry="140" fill="' + fg + '" stroke="#fff" stroke-width="5"/><ellipse cx="320" cy="230" rx="70" ry="50" fill="#fff"/>',
+      rect: '<rect x="150" y="115" width="340" height="230" fill="' + fg + '" stroke="#fff" stroke-width="5"/><line x1="150" y1="115" x2="490" y2="345" stroke="#111" stroke-width="3"/>',
+      tri: '<polygon points="320,85 500,355 140,355" fill="' + fg + '" stroke="#fff" stroke-width="5"/>',
+      diamond: '<rect x="170" y="120" width="300" height="220" fill="' + fg + '" stroke="#fff" stroke-width="5"/><line x1="170" y1="120" x2="470" y2="340" stroke="#221" stroke-width="3"/><line x1="170" y1="340" x2="470" y2="120" stroke="#221" stroke-width="3"/>',
+      spot: '<ellipse cx="360" cy="270" rx="250" ry="170" fill="' + fg + '" stroke="#fff" stroke-width="6"/><ellipse cx="360" cy="270" rx="85" ry="58" fill="#fff"/>',
+      pairs: '<circle cx="250" cy="180" r="70" fill="' + fg + '" stroke="#fff" stroke-width="5"/><circle cx="400" cy="290" r="95" fill="none" stroke="' + fg + '" stroke-width="12"/>'
+    }[kind] || ''
+    const s = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460">'
+      + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + bg1 + '"/><stop offset="1" stop-color="' + bg2 + '"/></linearGradient></defs>'
+      + '<rect width="640" height="460" fill="url(#g)"/>'
+      + shapes
+      + '<text x="22" y="438" fill="#ffffff" opacity=".8" font-family="ui-monospace,monospace" font-size="18">synthetic preview</text></svg>'
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s)
+  }
+
+  const A = svg('rect', '#26205e', '#35368c', '#5fa8ea')
+  const B = svg('tri', '#3d2417', '#5e3525', '#ef8d4c')
+  const C = svg('ellipse', '#123c3b', '#1b4b48', '#5ed4a2')
+  const D = svg('diamond', '#30204e', '#54286f', '#bf58d9')
+  const A1 = svg('rect', '#301d4f', '#47216d', '#ae69e1')
+  const B1 = svg('tri', '#173d55', '#1d5b74', '#58b5d9')
+  const C1 = svg('ellipse', '#4c3310', '#725126', '#edc15d')
+  const D1 = svg('diamond', '#163c25', '#1f5a34', '#66d28d')
+  const spot1 = svg('spot', '#1b356c', '#224d8e', '#e2504b')
+  const spot2 = svg('spot', '#123c3e', '#156451', '#54ce95')
+  const fig = (index, title, url) => ({ index, title, width: 640, height: 460, thumbnailUrl: url, originalUrl: url })
+
+  const DEMO_ITEMS = [
+    {
+      id: 'pub-1-v2', kind: 'figure_group', type: 'figure_group', state: 'ok',
+      title: '电子枪出口 · Run 024', publicationRef: 'acc://publications/pub-1',
+      version: 2, latestVersion: 2, columns: 2, figureCount: 4, isLatest: true,
+      sourceRefs: ['acc://demo/sources/warpx-output/v1'],
+      warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'],
+      figures: [fig(0, 'Panel A', A), fig(1, 'Panel B', B), fig(2, 'Panel C', C), fig(3, 'Panel D', D)],
+    },
+    {
+      id: 'pub-1-v1', kind: 'figure_group', type: 'figure_group', state: 'ok',
+      title: '电子枪出口 · Run 024（初版）', publicationRef: 'acc://publications/pub-1',
+      version: 1, latestVersion: 2, columns: 2, figureCount: 4, isLatest: false,
+      sourceRefs: ['acc://demo/sources/warpx-output/v1'],
+      warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'],
+      figures: [fig(0, 'Panel A', A1), fig(1, 'Panel B', B1), fig(2, 'Panel C', C1), fig(3, 'Panel D', D1)],
+    },
+    {
+      id: 'pub-2-v1', kind: 'image', type: 'image', state: 'ok',
+      title: '出口屏束斑', publicationRef: 'acc://publications/pub-2',
+      version: 1, latestVersion: 1, columns: 1, figureCount: 1, isLatest: true,
+      sourceRefs: ['acc://demo/sources/gpt-output/v1'],
+      warnings: ['来源为发布者声明的逻辑引用；原图内容由宿主存储固定，不表示已重新计算。'],
+      figures: [{ index: 0, title: null, width: 720, height: 540, thumbnailUrl: spot1, originalUrl: spot1 }],
+    },
+    {
+      id: 'pub-3-v1', kind: 'image', type: 'image', state: 'ok',
+      title: '未关联运行的静态图', publicationRef: 'acc://publications/pub-3',
+      version: 1, latestVersion: 1, columns: 1, figureCount: 1, isLatest: true,
+      sourceRefs: [],
+      warnings: ['未关联运行：发布请求没有提供 sourceRefs，本版本未与仿真运行绑定。'],
+      figures: [{ index: 0, title: null, width: 720, height: 540, thumbnailUrl: spot2, originalUrl: spot2 }],
+    },
+    {
+      id: 'r-12', kind: 'native_view', state: 'ok', title: 'Ez slice, y = 1.25e-07 m',
+      preset: 'warpx_field_slice', dataModel: 'grid',
+      renderer: { id: 'plot.heatmap', version: '1.0.0' }, rendererParams: {},
+      sourceRef: 'acc://demo/sources/warpx-output/v1', sourceVersion: 'v1',
+      sourceHash: 'sha256:f25c99e650bb55ff597014db8137d21e5e7ef926a965749f3ebf24403698093e',
+      sourceLabel: 'WarpX field slice (demo plotfile)',
+      readings: { field_min: -24931905393.338554, field_max: 22863399691.55693, cells: 9216, time_s: 4.766437173827514e-16, variables: 'Ex, Ey, Ez' },
+      warnings: ['PLANE_SNAPPED: the requested y = 0 m became the nearest cell centre 1.25e-7 m (cell size 2.5e-7 m).'],
+    },
+    {
+      id: 'res-9', kind: 'result', state: 'ok', title: 'Synthetic table', resultType: 'table',
+      sourceRef: 'acc://demo/sources/warpx-output/v1', sourceVersion: 'v1',
+      sourceLabel: 'WarpX field slice (demo plotfile)',
+      readings: { rows: 2 }, warnings: [], preview: 'unavailable',
+    },
+  ]
+  const byId = (id) => DEMO_ITEMS.find((item) => item.id === id) || null
+  const fmtNumber = (value) => {
+    if (!Number.isFinite(value)) return '—'
+    const abs = Math.abs(value)
+    if (abs !== 0 && (abs >= 1e5 || abs < 1e-3)) return value.toExponential(2).replace('e+', 'e')
+    return String(Number(value.toPrecision(4)))
+  }
+  const isFigure = (item) => item && (item.kind === 'image' || item.kind === 'figure_group')
+  const defaultVisual = () => ({ subIndex: 0, view: { mode: 'fit', scale: 1, panX: 0, panY: 0 }, singleMode: false })
+  const cloneVisual = (value) => ({ subIndex: value.subIndex, view: { ...value.view }, singleMode: !!value.singleMode })
+  const visualByPub = new Map()
+  let selectedId = 'pub-1-v2'
+  let activePubRef = null
+  let visual = defaultVisual()
+  let wideMode = false
+
+  for (const option of [
+    ['pub-1-v2', '图组 v2（最新版）'],
+    ['pub-1-v1', '图组 v1（历史版本）'],
+    ['pub-2-v1', '单图（已关联来源）'],
+    ['pub-3-v1', '单图（未关联运行）'],
+    ['r-12', '原生视图（读数 / 展示菜单）'],
+    ['res-9', 'Result（无可用预览）'],
+  ]) {
+    const opt = document.createElement('option')
+    opt.value = option[0]; opt.textContent = option[1]
+    select.appendChild(opt)
+  }
+  select.value = selectedId
+
+  const el = (tag, attrs, ...children) => {
+    const node = document.createElement(tag)
+    if (attrs) {
+      for (const [key, value] of Object.entries(attrs)) {
+        if (value === undefined || value === null || value === false) continue
+        if (key === 'text') node.textContent = value
+        else if (key === 'class') node.className = value
+        else if (key === 'on') for (const [event, handler] of Object.entries(value)) node.addEventListener(event, handler)
+        else if (key === 'style' && typeof value === 'object') Object.assign(node.style, value)
+        else if (key === 'disabled') node.disabled = !!value
+        else if (key === 'selected') node.selected = !!value
+        else if (key.includes('-') || key.startsWith('aria')) node.setAttribute(key, value === true ? '' : String(value))
+        else node[key] = value
+      }
+    }
+    const append = (parent, child) => {
+      if (child === null || child === undefined || child === false) return
+      if (Array.isArray(child)) { for (const c of child) append(parent, c); return }
+      if (child instanceof Node) parent.appendChild(child)
+      else parent.appendChild(document.createTextNode(String(child)))
+    }
+    append(node, children.length === 1 ? children[0] : children)
+    return node
+  }
+  const button = (text, attrs, onClick) => el('button', { type: 'button', class: 'acc-btn', text, ...(attrs || {}), ...(onClick ? { on: { click: onClick } } : {}) })
+
+  const selectItem = (id) => {
+    const item = byId(id)
+    if (!item) return
+    if (isFigure(item)) {
+      if (activePubRef !== item.publicationRef) {
+        activePubRef = item.publicationRef
+        visual = cloneVisual(visualByPub.get(item.publicationRef) || defaultVisual())
+        visual.subIndex = Math.max(0, Math.min(visual.subIndex, Math.max(0, item.figureCount - 1)))
+      }
+    } else {
+      activePubRef = null
+    }
+    selectedId = id
+    select.value = id
+    render()
+  }
+  const saveVisual = () => { if (activePubRef) visualByPub.set(activePubRef, cloneVisual(visual)) }
+
+  const sourceLine = (item) => {
+    if (isFigure(item)) {
+      const refs = Array.isArray(item.sourceRefs) ? item.sourceRefs : []
+      return refs.length ? '来源: ' + refs.join(', ') : '未关联运行'
+    }
+    const parts = []
+    if (item.sourceLabel) parts.push(item.sourceLabel)
+    if (item.sourceVersion) parts.push(item.sourceVersion)
+    return parts.length ? '来源: ' + parts.join(' · ') : '未关联运行'
+  }
+  const kindText = (item) => ({ native_view: '原生视图', image: '图片', figure_group: '图组', result: '结果' }[item.kind] || '结果')
+  const stateText = (item) => item.kind === 'result' ? '无预览' : ({ ok: '就绪', accepted: '渲染中', failed: '失败', unavailable: '不可用' }[item.state] || item.state)
+  const stateClass = (item) => item.kind === 'result' ? 'info' : item.state === 'ok' ? 'ok' : item.state === 'failed' ? 'fail' : 'wait'
+
+  /* ---------- figure stage (single image / group grid / thumbnails) ---------- */
+  let imageCtx = null
+  const buildFigureStage = (item) => {
+    const figures = item.figures || []
+    const safeIndex = Math.max(0, Math.min(visual.subIndex, figures.length - 1))
+    const gridMode = item.kind === 'figure_group' && wideMode && !visual.singleMode
+    if (gridMode) {
+      const columns = Math.max(1, Math.min(4, Number(item.columns) || 2))
+      const empties = (columns - (figures.length % columns)) % columns
+      const grid = el('div', { class: 'acc-grid', style: { gridTemplateColumns: 'repeat(' + columns + ', minmax(0, 1fr))' } },
+        figures.map((figure, index) => el('button', {
+          type: 'button', class: 'acc-grid-cell' + (index === safeIndex ? ' active' : ''),
+          'data-acc-grid-cell': String(index), 'data-acc-grid-active': index === safeIndex ? 'true' : 'false',
+          title: figure.title || ('第 ' + (index + 1) + ' 张'),
+          on: { click: () => {
+            if (index !== safeIndex) visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }
+            visual.subIndex = index; visual.singleMode = true; saveVisual(); render()
+          } },
+        },
+        el('span', { class: 'acc-grid-img-wrap' }, el('img', { src: figure.thumbnailUrl, alt: figure.title || '', draggable: false })),
+        el('span', { class: 'acc-grid-caption', text: (index + 1) + ' / ' + figures.length + (figure.title ? ' · ' + figure.title : '') }))),
+        Array.from({ length: empties }, () => el('div', { class: 'acc-grid-empty', 'aria-hidden': 'true' })))
+      return el('div', { class: 'acc-stage-body', 'data-acc-group-grid': '', 'data-acc-columns': String(columns) },
+        el('div', { class: 'acc-grid-shell' }, grid,
+          el('div', { class: 'acc-grid-foot', text: '点击任意子图放大；返回图组保留当前选中位置。' })))
+    }
+
+    const figure = figures[safeIndex]
+    const naturalW = Number(figure.width) || 640
+    const naturalH = Number(figure.height) || 460
+    const area = el('div', { class: 'acc-image-area', 'data-acc-image-area': '' })
+    const img = el('img', { class: 'acc-image', 'data-acc-image': '', alt: figure.title || '', draggable: false, src: figure.originalUrl, style: { width: naturalW + 'px', height: naturalH + 'px' } })
+    const badge = el('span', { class: 'acc-zoom-badge', text: '100%' })
+    area.append(img, badge)
+    imageCtx = { area, img, badge, naturalW, naturalH, pctEl: null, box: { w: 0, h: 0 } }
+    const baseScale = () => {
+      const ctx = imageCtx
+      return Math.min((ctx.box.w || 1) / ctx.naturalW, (ctx.box.h || 1) / ctx.naturalH)
+    }
+    const shownScale = () => visual.view.mode === 'fit' ? baseScale() : visual.view.scale
+    const applyTransform = () => {
+      const s = shownScale()
+      img.style.transform = 'translate(calc(-50% + ' + visual.view.panX + 'px), calc(-50% + ' + visual.view.panY + 'px)) scale(' + s + ')'
+      const pct = Math.round(s * 100) + '%'
+      badge.textContent = pct
+      if (imageCtx && imageCtx.pctEl) imageCtx.pctEl.textContent = pct
+      saveVisual()
+    }
+    const setView = (next) => { visual.view = { ...next }; if (imageCtx) applyTransform() }
+    const measure = () => {
+      if (!imageCtx || !document.body.contains(area)) return
+      imageCtx.box = { w: area.clientWidth, h: area.clientHeight }
+      applyTransform()
+    }
+    imageCtx.measure = measure
+    const zoomTo = (nextScale, anchorX = 0, anchorY = 0) => {
+      const current = shownScale()
+      if (!(current > 0)) return
+      const base = baseScale()
+      const clamped = Math.max(Math.max(base * 0.1, 0.01), Math.min(Math.max(base * 32, 20), nextScale))
+      const ratio = clamped / current
+      setView({ mode: 'manual', scale: clamped, panX: visual.view.panX * ratio + anchorX * (1 - ratio), panY: visual.view.panY * ratio + anchorY * (1 - ratio) })
+    }
+    area.addEventListener('wheel', (event) => {
+      event.preventDefault()
+      const current = shownScale()
+      if (!(current > 0)) return
+      const rect = area.getBoundingClientRect()
+      const px = event.clientX - rect.left - rect.width / 2
+      const py = event.clientY - rect.top - rect.height / 2
+      zoomTo(current * Math.exp(-event.deltaY * 0.0015), px, py)
+    }, { passive: false })
+    let drag = null
+    area.addEventListener('pointerdown', (event) => {
+      if (event.button !== undefined && event.button !== 0) return
+      drag = { x: event.clientX, y: event.clientY, panX: visual.view.panX, panY: visual.view.panY, scale: shownScale() }
+      area.classList.add('dragging')
+      try { area.setPointerCapture(event.pointerId) } catch { /* optional */ }
+    })
+    area.addEventListener('pointermove', (event) => {
+      if (!drag) return
+      setView({ mode: 'manual', scale: drag.scale, panX: drag.panX + (event.clientX - drag.x), panY: drag.panY + (event.clientY - drag.y) })
+    })
+    const endDrag = () => { drag = null; area.classList.remove('dragging') }
+    area.addEventListener('pointerup', endDrag)
+    area.addEventListener('pointercancel', endDrag)
+    area.addEventListener('dblclick', () => setView({ mode: 'fit', scale: 1, panX: 0, panY: 0 }))
+
+    const pctEl = el('span', { class: 'acc-pct', 'data-acc-pct': '', text: Math.round(shownScale() * 100) + '%' })
+    imageCtx.pctEl = pctEl
+    const controls = el('div', { class: 'acc-controls', 'data-acc-image-controls': '' })
+    if (item.kind === 'figure_group' && wideMode && visual.singleMode) {
+      controls.appendChild(button('返回图组', { 'data-acc-back-to-group': '' }, () => { visual.singleMode = false; saveVisual(); render() }))
+    }
+    controls.appendChild(button('−', { title: '缩小', 'data-acc-zoom-out': '' }, () => zoomTo(shownScale() / 1.25)))
+    controls.appendChild(button('适应窗口', { 'data-acc-fit': '' }, () => setView({ mode: 'fit', scale: 1, panX: 0, panY: 0 })))
+    controls.appendChild(button('原始像素', { 'data-acc-original': '' }, () => setView({ mode: 'manual', scale: 1, panX: 0, panY: 0 })))
+    controls.appendChild(button('+', { title: '放大', 'data-acc-zoom-in': '' }, () => zoomTo(shownScale() * 1.25)))
+    const captionText = figures.length > 1
+      ? '组内 ' + (safeIndex + 1) + ' / ' + figures.length + (figure.title ? ' · ' + figure.title : '')
+      : (figure.title || '')
+    controls.append(el('span', { class: 'acc-caption', text: captionText }), pctEl)
+
+    let thumbs = null
+    if (figures.length > 1) {
+      thumbs = el('div', { class: 'acc-thumbs', 'data-acc-thumbs': '' }, figures.map((f, index) => el('button', {
+        type: 'button', class: 'acc-thumb' + (index === safeIndex ? ' active' : ''),
+        title: f.title || ('第 ' + (index + 1) + ' 张'),
+        'data-acc-group-thumb': String(index), 'aria-pressed': index === safeIndex ? 'true' : 'false',
+        on: { click: () => {
+          if (index !== safeIndex) { visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }; zoomToFitAfter = true }
+          visual.subIndex = index; saveVisual(); render()
+        } },
+      }, el('img', { src: f.thumbnailUrl, alt: '', draggable: false }))))
+    }
+    const node = el('div', { class: 'acc-viewer', 'data-acc-figure-stage': '' }, area, thumbs, controls)
+    requestAnimationFrame(measure)
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => measure()).observe(area)
+    return el('div', { class: 'acc-stage-body' }, node)
+  }
+  let zoomToFitAfter = false
+
+  /* ---------- synthetic native canvas ---------- */
+  const buildNativeStage = (item) => {
+    const wrap = el('div', { class: 'acc-native-wrap' })
+    const canvas = el('canvas', { 'data-acc-canvas': '' })
+    wrap.appendChild(canvas)
+    const hint = el('span', { class: 'acc-hint', 'data-acc-cursor': '', text: '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数（预览画布）' })
+    const node = el('div', { class: 'acc-stage-body' }, el('div', { class: 'acc-viewer' }, wrap,
+      el('div', { class: 'acc-controls' }, button('复位', {}, () => draw()), hint)))
+    let grid = null
+    let geometry = null
+    const valueAt = (ix, iy) => {
+      const x = ix / 63 * Math.PI * 2
+      const y = iy / 63 * Math.PI * 2
+      return Math.sin(x * 2.2) * Math.cos(y * 1.8) + 0.45 * Math.sin((x + y) * 3.1)
+    }
+    const draw = () => {
+      const rect = wrap.getBoundingClientRect()
+      const w = Math.max(60, rect.width)
+      const h = Math.max(80, rect.height)
+      const dpr = window.devicePixelRatio || 1
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+      ctx.fillStyle = '#f7f8fa'; ctx.fillRect(0, 0, w, h)
+      const narrow = w < 420
+      const pad = narrow ? { l: 46, r: 10, t: 10, b: 78 } : { l: 62, r: 16, t: 14, b: 84 }
+      const boxW = Math.max(30, w - pad.l - pad.r)
+      const boxH = Math.max(30, h - pad.t - pad.b)
+      const pxW = Math.max(1, Math.round(boxW * dpr)); const pxH = Math.max(1, Math.round(boxH * dpr))
+      const off = document.createElement('canvas'); off.width = pxW; off.height = pxH
+      const octx = off.getContext('2d'); const img = octx.createImageData(pxW, pxH)
+      const color = (t) => {
+        const c = Math.max(-1, Math.min(1, t))
+        if (c >= 0) return [255, Math.round(255 - 135 * c), Math.round(255 - 200 * c)]
+        const a = -c; return [Math.round(255 - 200 * a), Math.round(255 - 135 * a), 255]
+      }
+      for (let py = 0; py < pxH; py += 1) {
+        for (let px = 0; px < pxW; px += 1) {
+          const ix = Math.min(63, Math.max(0, Math.floor(px / pxW * 64)))
+          const iy = Math.min(63, Math.max(0, Math.floor(py / pxH * 64)))
+          const rgb = color(valueAt(ix, iy))
+          const idx = (py * pxW + px) * 4
+          img.data[idx] = rgb[0]; img.data[idx + 1] = rgb[1]; img.data[idx + 2] = rgb[2]; img.data[idx + 3] = 255
+        }
+      }
+      octx.putImageData(img, 0, 0)
+      ctx.drawImage(off, pad.l, pad.t, boxW, boxH)
+      geometry = { pad, boxW, boxH }
+      ctx.strokeStyle = '#d6dae1'; ctx.lineWidth = 1
+      ctx.strokeRect(pad.l + 0.5, pad.t + 0.5, boxW - 1, boxH - 1)
+      ctx.fillStyle = '#6b7280'; ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace'
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top'
+      for (const u of [0, 0.5, 1]) {
+        const tx = pad.l + u * boxW
+        ctx.beginPath(); ctx.moveTo(tx + 0.5, pad.t + boxH); ctx.lineTo(tx + 0.5, pad.t + boxH + 4); ctx.stroke()
+        ctx.fillText(((u * 24) - 12).toFixed(0), tx, pad.t + boxH + 7)
+      }
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
+      for (const u of [0, 0.5, 1]) {
+        const ty = pad.t + boxH - u * boxH
+        ctx.beginPath(); ctx.moveTo(pad.l - 4, ty + 0.5); ctx.lineTo(pad.l, ty + 0.5); ctx.stroke()
+        ctx.fillText(((u * 24) - 12).toFixed(0), pad.l - 7, ty)
+      }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top'
+      ctx.fillText('x [µm]', pad.l + boxW / 2, pad.t + boxH + 22)
+      ctx.save(); ctx.translate(Math.max(10, pad.l - 34), pad.t + boxH / 2); ctx.rotate(-Math.PI / 2)
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('z [µm]', 0, 0); ctx.restore()
+      // colour bar under axes
+      const barX = Math.max(pad.l, pad.l) + (narrow ? 56 : 66)
+      const barY = Math.min(pad.t + boxH + 44, h - 24)
+      const barW = Math.max(60, Math.min(narrow ? 118 : 190, w - barX - 18))
+      for (let i = 0; i < barW; i += 1) {
+        const rgb = color(-1 + 2 * i / Math.max(1, barW - 1))
+        ctx.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')'
+        ctx.fillRect(barX + i, barY, 1, 8)
+      }
+      ctx.strokeStyle = '#d6dae1'; ctx.strokeRect(barX + 0.5, barY + 0.5, barW - 1, 7)
+      ctx.fillStyle = '#6b7280'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
+      ctx.font = '11px ui-sans-serif, system-ui, sans-serif'
+      ctx.fillText('Ez [V/m]', barX - 8, barY + 4)
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '9.5px ui-monospace, SFMono-Regular, Menlo, monospace'
+      ctx.fillText('-2.49e10', barX, barY + 12)
+      ctx.textAlign = 'right'; ctx.fillText('2.29e10', barX + barW, barY + 12)
+    }
+    canvas.addEventListener('mousemove', (event) => {
+      if (!geometry) return
+      const rect = canvas.getBoundingClientRect()
+      const mx = event.clientX - rect.left; const my = event.clientY - rect.top
+      const { pad, boxW, boxH } = geometry
+      if (mx < pad.l || mx > pad.l + boxW || my < pad.t || my > pad.t + boxH) {
+        hint.textContent = '滚轮缩放 · 拖拽平移 · 双击复位 · 悬停读数（预览画布）'; return
+      }
+      const x = (mx - pad.l) / boxW * 24 - 12
+      const z = (1 - (my - pad.t) / boxH) * 24 - 12
+      const v = (Math.sin((x + 12) / 24 * Math.PI * 4.4) * Math.cos((z + 12) / 24 * Math.PI * 3.6) + 0.45 * Math.sin((((x + 12) / 24 * Math.PI * 2) + ((z + 12) / 24 * Math.PI * 2)) * 3.1)) * 2.4e10
+      hint.textContent = 'x ≈ ' + x.toFixed(3) + ' µm · z ≈ ' + z.toFixed(3) + ' µm · Ez = ' + v.toPrecision(4) + ' V/m'
+    })
+    node._redraw = draw
+    requestAnimationFrame(draw)
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => draw()).observe(wrap)
+    return node
+  }
+
+  /* ---------- menu (native only) ---------- */
+  const buildDisplayMenu = (item) => {
+    if (!item || item.kind !== 'native_view') return null
+    const details = el('details', { class: 'acc-menu', 'data-acc-service-menu': 'renderer' }, el('summary', { text: '展示' }))
+    const body = el('div', { class: 'acc-menu-body' })
+    const form = el('div', { class: 'acc-menu-service' })
+    form.append(el('strong', { text: '场切片热力图 · plot.heatmap@1.0.0' }),
+      el('span', { class: 'acc-menu-muted', text: '参数来自服务 schema；此预览只演示菜单外观。' }))
+    const apply = button('应用', {}, () => { note.textContent = '预览：正式 UI 会调用 /acc/api/invoke 并创建新 View（plot.heatmap@1.0.0）。' })
+    const note = el('span', { class: 'acc-preview-note' })
+    form.append(apply, note)
+    body.appendChild(form)
+    body.appendChild(el('div', { class: 'acc-menu-service' },
+      el('strong', { text: '散点图 · plot.scatter@1.0.0' }),
+      el('span', { class: 'acc-menu-muted', text: 'CAPABILITY_MISMATCH: accepts points; the supplied input provides grid.' })))
+    details.appendChild(body)
+    return el('div', { class: 'acc-menu-wrap' }, details)
+  }
+
+  /* ---------- list ---------- */
+  const buildList = () => {
+    const groups = new Map(); const order = []
+    for (const item of DEMO_ITEMS) {
+      const key = isFigure(item) ? 'pub:' + item.publicationRef : 'item:' + item.id
+      if (!groups.has(key)) { groups.set(key, { key, figure: isFigure(item), items: [] }); order.push(key) }
+      groups.get(key).items.push(item)
+    }
+    for (const group of groups.values()) {
+      if (group.figure) group.items.sort((a, b) => b.version - a.version)
+    }
+    const rows = []
+    for (const key of order) {
+      const group = groups.get(key)
+      if (group.figure && group.items.length > 1) {
+        const head = group.items[0]
+        rows.push(el('div', { class: 'acc-group-head' }, el('span', { text: head.title }), el('span', { class: 'acc-chip', text: kindText(head) })))
+      }
+      for (const item of group.items) {
+        const active = item.id === selectedId
+        const fig = isFigure(item) ? item.figures[0] : null
+        const meta = isFigure(item)
+          ? 'v' + item.version + (item.version === item.latestVersion ? ' · 最新' : '') + ' · ' + (item.sourceRefs.length ? item.sourceRefs.join(', ') : '未关联运行')
+          : kindText(item) + ' · ' + stateText(item) + ' · ' + sourceLine(item)
+        rows.push(el('button', { type: 'button', class: 'acc-row' + (active ? ' active' : ''), 'data-acc-list-row': item.id, 'data-acc-row-kind': item.kind, on: { click: () => selectItem(item.id) } },
+          el('span', { class: 'acc-thumbbox' }, fig ? el('img', { src: fig.thumbnailUrl, alt: '', draggable: false }) : el('span', { class: 'acc-glyph', text: item.kind === 'native_view' ? '原生视图' : '未预览' })),
+          el('span', { class: 'acc-rowtext' }, el('span', { class: 'acc-rowtitle', text: item.title }), el('span', { class: 'acc-rowmeta', text: meta })),
+          active ? el('span', { class: 'acc-currenttag', text: '当前查看' }) : null))
+      }
+    }
+    return el('div', { class: 'acc-list-wrap', 'data-acc-list-wrap': '' },
+      el('div', { class: 'acc-list-head' }, el('strong', { text: '成果' }), el('span', { text: '共 ' + DEMO_ITEMS.length + ' 条 · 静态样例' })),
+      el('div', { class: 'acc-list', 'data-acc-list': '' }, rows))
+  }
+
+  /* ---------- full render ---------- */
+  const render = () => {
+    const width = app.clientWidth || window.innerWidth || 360
+    const nowWide = width >= 680
+    const item = byId(selectedId)
+    if (!item) return
+    const figures = item.figures || []
+    const safeIndex = Math.max(0, Math.min(visual.subIndex, Math.max(0, figures.length - 1)))
+    imageCtx = null
+    zoomToFitAfter = false
+
+    const header = el('div', { class: 'acc-header' })
+    const titleRow = el('div', { class: 'acc-title-row' },
+      el('h1', { class: 'acc-title', 'data-acc-title': '', text: item.title }),
+      el('span', { class: 'acc-chip info', 'data-acc-kind': item.kind, text: kindText(item) }),
+      el('span', { class: 'acc-chip ' + stateClass(item), 'data-acc-state': item.state, text: stateText(item) }))
+    if (isFigure(item) && item.latestVersion > item.version) {
+      titleRow.appendChild(el('span', { class: 'acc-chip wait', 'data-acc-newer-version': String(item.latestVersion), text: '新版本 v' + item.latestVersion + ' 可用 · 当前仍查看此版' }))
+    }
+    header.appendChild(titleRow)
+
+    const meta = []
+    if (isFigure(item)) {
+      meta.push(el('span', { text: '版本 v' + item.version + (item.version === item.latestVersion ? ' · 最新' : '') + (item.kind === 'figure_group' ? ' · 组内 ' + (safeIndex + 1) + ' / ' + figures.length : '') }))
+      meta.push(el('span', { text: sourceLine(item) }))
+    } else if (item.kind === 'native_view') {
+      meta.push(el('span', { text: (item.preset || '') + ' · ' + item.renderer.id + '@' + item.renderer.version }))
+      meta.push(el('span', { text: '来源: ' + item.sourceLabel + ' · ' + item.sourceVersion + ' · ' + item.sourceHash.replace(/^sha256:/, '').slice(0, 10) }))
+    } else {
+      meta.push(el('span', { text: '未预览 · 没有可用展示服务' }))
+    }
+    header.appendChild(el('div', { class: 'acc-submeta', 'data-acc-meta': '' }, meta))
+
+    if (isFigure(item) && item.latestVersion > 1) {
+      const pubId = item.publicationRef.split('/').pop()
+      header.appendChild(el('div', { class: 'acc-versions', 'data-acc-versions': item.publicationRef },
+        el('span', { text: '版本:' }),
+        Array.from({ length: item.latestVersion }, (_, i) => i + 1).map((n) => el('button', {
+          type: 'button', class: 'acc-version-btn' + (n === item.version ? ' active' : ''),
+          'data-acc-version-chip': String(n), 'aria-pressed': n === item.version ? 'true' : 'false',
+          text: 'v' + n + (n === item.latestVersion ? ' · 最新' : ''),
+          on: { click: () => { if (n !== item.version) selectItem(pubId + '-v' + n) } },
+        }))))
+    }
+    const menus = buildDisplayMenu(item)
+    if (menus) header.appendChild(menus)
+
+    const toolbar = el('div', { class: 'acc-toolbar' },
+      button('复位', {}, () => {
+        if (isFigure(item)) { visual.view = { mode: 'fit', scale: 1, panX: 0, panY: 0 }; saveVisual(); if (imageCtx) imageCtx.measure && imageCtx.measure(); else render() }
+        else if (item.kind === 'native_view') { render() }
+      }),
+      button('刷新', {}, () => render()),
+      el('button', { type: 'button', class: 'acc-btn link', title: '静态预览：正式 UI 打开 /acc/view?id=' + item.id, text: '独立页 ↗' }))
+    header.appendChild(toolbar)
+
+    /* stage */
+    const stage = el('div', { class: 'acc-stage', 'data-acc-stage': '' })
+    if (item.kind === 'result') {
+      stage.appendChild(el('div', { class: 'acc-notice', 'data-acc-result-notice': '', text: '已生成，当前无法预览：没有可用的展示服务。' }))
+    } else if (item.kind === 'native_view') {
+      stage.appendChild(buildNativeStage(item))
+    } else {
+      stage.appendChild(buildFigureStage(item))
+    }
+
+    const root = el('div', { class: 'acc-root', 'data-acc-pane': '', 'data-acc-selected-id': selectedId, 'data-acc-wide': wideMode ? 'true' : 'false' }, header, stage)
+
+    if (item.kind === 'native_view') {
+      const facts = el('dl', { class: 'acc-facts', 'data-acc-facts': '' })
+      for (const [key, value] of Object.entries(item.readings || {})) {
+        facts.append(el('dt', { text: key }), el('dd', { text: typeof value === 'number' ? fmtNumber(value) : String(value) }))
+      }
+      root.appendChild(facts)
+    } else if (isFigure(item)) {
+      root.appendChild(el('div', { class: 'acc-hint', text: '滚轮缩放 · 拖拽平移 · 双击适应窗口' }))
+    }
+    if (Array.isArray(item.warnings) && item.warnings.length) {
+      root.appendChild(el('div', { class: 'acc-warn', 'data-acc-warn': '', text: '提醒: ' + item.warnings.join(' · ') }))
+    }
+    if (item.kind === 'native_view' && item.sourceRef) {
+      root.appendChild(el('div', { class: 'acc-source', text: '来源: ' + item.sourceRef + ' · ' + item.sourceVersion + ' · ' + item.sourceHash.replace(/^sha256:/, '').slice(0, 10) }))
+    }
+    root.appendChild(buildList())
+    app.replaceChildren(root)
+
+    // Redraw the synthetic native canvas after it is in the layout.
+    if (item.kind === 'native_view') {
+      const stageBody = stage.querySelector('.acc-stage-body')
+      if (stageBody && stageBody._redraw) requestAnimationFrame(stageBody._redraw)
+    }
+    if (imageCtx && imageCtx.measure) requestAnimationFrame(() => imageCtx && imageCtx.measure())
+  }
+
+  // Track wide mode changes by container width and re-render only when the
+  // media mode crossing matters (same rule as production: wide at >= 680 px).
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      const next = (app.clientWidth || window.innerWidth) >= 680
+      if (next !== wideMode) { wideMode = next; render() }
+    }).observe(app)
+  } else {
+    window.addEventListener('resize', () => {
+      const next = (app.clientWidth || window.innerWidth) >= 680
+      if (next !== wideMode) { wideMode = next; render() }
+    })
+  }
+
+  select.addEventListener('change', () => selectItem(select.value))
+  wideMode = (app.clientWidth || window.innerWidth) >= 680
+  selectItem(selectedId)
+})()
+</script>
+</body>
+</html>

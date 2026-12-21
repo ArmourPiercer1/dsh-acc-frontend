@@ -2,7 +2,9 @@
 
 > **提案与评审原型**。R6 仅采纳目录驱动的展示和后处理入口、结果导航等相关部分，具体以[当前交付计划](70-delivery.md)和[成果契约](83-services-and-figures.md)为准。六类视图与快捷交互不在本次验收范围。
 > 日期：2026-12-18 · 依 [00 产品](00-product.md) / [30 展示能力](30-workspace-and-ui.md) / [70 交付](70-delivery.md) / [decisions](decisions.md)。
-> 交付物：本计划；[`mock/ui-v2/index.html`](../../mock/ui-v2/index.html)（单文件，合成数据，**不证明宿主集成**）；CST 后处理/交互调研 [`81-cst-postprocessing-and-interaction.md`](81-cst-postprocessing-and-interaction.md)（手册副本在本地 `reference/`，gitignored）。
+> 交付物：本计划；[`mock/ui-v2/index-v6.html`](../../mock/ui-v2/index-v6.html)（单文件，合成数据，**不证明宿主集成**）；CST 后处理/交互调研 [`81-cst-postprocessing-and-interaction.md`](81-cst-postprocessing-and-interaction.md)（手册副本在本地 `reference/`，gitignored）。
+
+> R6 起快速视觉预览在 [`mock/r6/index.html`](../../mock/r6/index.html)（同一份也放在 [`mock/ui-v2/index.html`](../../mock/ui-v2/index.html)）；R6 之前的 v6 原型归档在 [`mock/ui-v2/index-v6.html`](../../mock/ui-v2/index-v6.html)。
 > 证据分级沿用仓库约定：文档/契约 < harness < 真机 DOM/像素。mock 截图只属于评审稿证据。
 
 ## 1. 起点与目标
@@ -140,7 +142,7 @@ mock 里的展示菜单、后处理弹窗与派生命令只是这一层的**界�
 
 依赖顺序（每步独立 PR，先补 `70-delivery` 的验收顺序再开工）：
 
-1. **S0（本轮已完成，仅为评审）**：`docs/design/80-ui-upgrade.md` + `mock/ui-v2/index.html` + 截图。mock ≠ 集成。
+1. **S0（本轮已完成，仅为评审）**：`docs/design/80-ui-upgrade.md` + `mock/ui-v2/index-v6.html` + 截图。mock ≠ 集成。
 2. **S1 provenance/结果模型 + 快捷分析服务**：`createDerivedView`（与 Agent 工具同实现）、输入版本冻结、派生警告继承、结果列表/下拉分组；先在现有页签里替换"单图下拉"为结果列表，不新增宿主 seam。
 3. **S2 V03 + V04 参数化**：路径/平面参数进入结果定义；无数据区与断线；读数/警告统一；`Ez` 之外分量先只在有单位与符号约定时开放。
 4. **S3 V05 密度 + V06**：密度走派生直方图/统计；V06 仅在 producer 提供斜率定义与参考量后开放（否则保留 V05 + 明示所缺）。
@@ -166,7 +168,7 @@ mock 里的展示菜单、后处理弹窗与派生命令只是这一层的**界�
 
 ## 11. 评审 mock 说明
 
-- 位置：[`mock/ui-v2/index.html`](../../mock/ui-v2/index.html)，单文件、无 CDN/无外部字体、vanilla JS + canvas 2D；数据全部合成。
+- 位置：[`mock/ui-v2/index-v6.html`](../../mock/ui-v2/index-v6.html)，单文件、无 CDN/无外部字体、vanilla JS + canvas 2D；数据全部合成。
 - 运行：`python3 -m http.server 8137 --directory mock` → `http://127.0.0.1:8137/ui-v2/index.html`（建议 1440×900 或任意窄窗；`T` 换主题、`M` 切停靠 320 px / 全屏）。
 - 模拟的能力：**「来源 → 结果」文件树**（折叠/展开、全部折叠/展开、当前结果高亮并自动展开来源、结果行子栏编号标签；停靠态为结果下拉）、**1–4 个对比子栏**（「＋ 添加视图」按来源分组选结果、逐栏后处理/标准视角/复位/关闭、点击子栏联动左树高亮与检视器、各栏独立渲染与悬停探针）、**可折叠可调宽的索引栏与信息栏**（30px 折叠条、180–420 / 240–480px、双击/Home 复位、方向键 16px、停靠态信息栏仍可折叠；宽度与折叠状态本地记忆）、**「展示 ▾」浮层（图型 + 显示选项，只改当前视图；TBD 占位）**、**「后处理…」分页模态弹窗（分析 / 监视器与信号 / 导出；已实现派生分析 + TBD 占位；Tab 焦点陷阱）**、**检视器「属性」区（当前图型的参数滑块）**、V04 切片、V02 三维（图型经「展示」切换：切片+矢量 / 电场线 / 等势线 / 等高线；参数在属性区）、V03 曲线（域外留空）、V05 束斑（散点/密度）、V06 相空间、V01 粒子轨迹（24 条合成轨迹，能量着色，缺段断开，悬停读数/高亮）、派生直方图/线剖/能量直方图（provenance + 派生徽标 + 继承警告，经后处理弹窗创建；只替换当前子栏结果；派生结果禁用后处理）、来源与版本/警告、本机 CSV 选择（File System Access API 优先，兼容 `<input type=file>`，内置示例 CSV 兜底）、拖放文件、明暗主题、HiDPI、快捷键（`D` 展示、`P` 后处理弹窗）。
 - 证据（`runs/scratch/`）：

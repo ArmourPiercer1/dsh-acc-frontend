@@ -141,7 +141,7 @@ common_ribbons/3d/common_ribbons_2d3dplot.htm
 
 ## 5. 映射到 mock 的现状（2026-12-19 升级后）
 
-对象：`mock/ui-v2/index.html`（评审 mock，合成数据）。原为调研后的建议清单，升级已落地一部分，按现状逐条标注：
+对象：`mock/ui-v2/index-v6.html`（评审 mock，合成数据）。原为调研后的建议清单，升级已落地一部分，按现状逐条标注：
 
 | # | CST 模式 | mock 现状（2026-12-19） |
 |---|---|---|
