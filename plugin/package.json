@@ -33,6 +33,6 @@
   "scripts": {
     "build:web": "node build-web.mjs",
     "check:web": "node build-web.mjs --check",
-    "test": "node tests/contract.mjs && node tests/harness.mjs && node tests/r6-backend.mjs"
+    "test": "node ../tests/contract.mjs && node ../tests/harness.mjs && node ../tests/r6-backend.mjs"
   }
 }
