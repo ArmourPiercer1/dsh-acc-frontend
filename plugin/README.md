@@ -11,24 +11,33 @@ PNG 单图与有序图组纳入同一结果区。当前提供四个工具：
 | `acc_publish` | 接收已授权环境生成的 PNG 单图或有序图组，真实解码、生成缩略图、不可变存储、幂等重试与版本修订 |
 
 **查看入口**：DSH 右侧栏的「加速器」页签（读者从右栏「开始」页点卡片打开，不自动打开、按会话
-记忆），以及独立页 `/acc/view?id=…`。两个入口共用同一呈现核心 `web/core.js`，可浏览原生视图、
-单图、图组与历史版本；图组缩略图、列数网格（不足一行留空）、单图缩放/平移/适应窗口/原始像素、
-展示/后处理参数菜单都在两端生效。静态图片不显示任何物理读数。
+记忆），以及独立页 `/acc/view?id=…`。两个入口共用 `web/workspace.js` + `web/workspace.css` 的 v6
+风格三栏工作区：宽视口显示「来源→结果」数据树、最多 4 个画布子栏、右侧读数/属性/来源检视器；
+窄栏折叠为当前结果下拉与下方检视器。可浏览原生视图、单图、图组与历史版本；子栏标题行提供
+「展示 ▾」和「后处理…」，只列已安装服务并显示不可用原因，运行后生成带「派生」徽标的新
+View/Result 并保留原结果。图组支持缩略图、列数网格（不足一行留空）、单图缩放/平移/适应窗口/
+原始像素与版本切换；静态图片只读，不显示任何物理读数或数值处理。
 
 完整设计条款见[服务与成果契约](../docs/design/83-services-and-figures.md)，本次实现、上限、测试与
 真实宿主证据见[84 实施记录](../docs/design/84-r6-implementation.md)。未证实的宿主条件见文末
 `HOST_SEAM_BLOCKER`。
 
-**只想快速看界面**：打开 [`mock/r6/index.html`](../mock/r6/index.html) 或 [`mock/ui-v2/index.html`](../mock/ui-v2/index.html)（同一份单文件、合成数据、无外部资源）。它沿用 v6 评审原型的三栏骨架：左侧「来源 → 结果」数据树、中央画布子栏的「展示 ▾」「后处理…」、右侧读数/属性/来源与版本；窄栏自动折叠为结果下拉 + 下方检视器。`Synthetic table` 演示没有默认 renderer 的 Result 先选展示、再运行重命名列后处理生成带「派生」徽标的新 Result。它是 R6 评审预览，不是正式入口，也不证明宿主集成；R6 之前的 v6 原型归档在 [`mock/ui-v2/index-v6.html`](../mock/ui-v2/index-v6.html)。
+**只想快速看界面**：打开 [`mock/r6/index.html`](../mock/r6/index.html) 或 [`mock/ui-v2/index.html`](../mock/ui-v2/index.html)（同一份单文件、合成数据、无外部资源）。正式右栏/独立页现已采用同一套 v6 三栏骨架，预览只是无后端的快速评审材料，不证明宿主集成；R6 之前的 v6 原型归档在 [`mock/ui-v2/index-v6.html`](../mock/ui-v2/index-v6.html)。
 
 ## 当前验证状态（2026-12-21）
 
 - 本地：`tests/contract.mjs` 30 项、`tests/harness.mjs` 76 项、`tests/r6-backend.mjs` 177 项通过；
-  本地浏览器冒烟 61 项通过；`tests/check_values.py` 切片逐 cell 数值核对通过；`build-web.mjs --check` 通过。
+  `tests/check_values.py` 切片逐 cell 数值核对通过；`build-web.mjs --check` 通过。
+- 本地浏览器（真实插件路由）：独立页正式工作区流程 31 项通过，覆盖数据树、子栏、展示菜单与不可用
+  原因、场切片后处理生成派生视图并自动选中、散点参数应用、图组网格/单图、版本切换保留缩放、
+  静态图只读、添加/关闭子栏、主题、刷新、窄屏结果下拉与菜单边界；假宿主右栏的 React 挂载在
+  compact/wide 两种宽度下冒烟通过。脚本在忽略目录 `runs/scratch/prod-viewer-flow.mjs`、
+  `runs/scratch/prod-host-test.mjs`。
 - 真实 DSH Web：本地构建 `0.3.0-rc.4-9e7a095`（web profile，隔离可写 `DSH_HOME`，端口 7321）。
-  真 Agent 依次调通 `acc_services`、`acc_invoke`、`acc_publish` 单图/修订/3 图组/2×2 四图组；
-  真机右侧栏与独立页完成停靠、全屏 2×2、版本切换保留缩放、刷新后打开旧版、重启后旧版与资产仍在、
-  未登录访问 `/acc/api/*` 与 `/acc/view` 返回 401。审计细节和截图名见 84 第 5 节。
+  正式 v6 工作区复验：右栏页签挂载、窄栏结果下拉、全屏三栏与数据树、图组网格、添加/关闭子栏、
+  刷新重开、独立页三栏均通过；当前真机示例库为 4 项已发布成果。原生显示/后处理与参数应用已在
+  本地浏览器用真实插件路由验证，未在真机重新触发 Agent 生成原生视图。历史 R6 后端验证
+  （`acc_services`、`acc_invoke`、`acc_publish`、未登录 401）仍通过，审计细节和截图名见 84 第 5 节。
 - 第一次真机启动发现并修复：`index.js` 必须导出 `name` 与 `inject = ['tools']`（否则真实宿主报
   `cannot get property "tools" without inject`）；POST `/acc/api/invoke` 必须是单独的 handler 路由
   （DSH `resource` 路由只答 GET/HEAD）。`tests/contract.mjs` 增加了对应静态回归检查。

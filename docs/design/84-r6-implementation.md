@@ -15,10 +15,11 @@
 | `plugin/lib/store.js` | `state.json` / `catalog.json` 原子写入、`blobs/<sha256>.png` 不可变内容存储、发布原子提交与失败清理 |
 | `plugin/lib/errors.js` | `AccError`、无损 JSON、路径擦洗 |
 | `plugin/render/image_tool.py` | Pillow 真实解码 PNG 并生成有界缩略图（Node 先核验 header/字节/尺寸上限） |
-| `plugin/web/core.js` | 右栏与独立页共用的呈现核心：Canvas 绘制、坐标/色标、探针读数、图像 fit/zoom 数学、参数 schema 控件、请求 |
-| `plugin/web/client-ui.js` | 右侧栏 React 页签（结果列表、单图/图组查看、版本切换、动态展示/后处理菜单） |
-| `plugin/web/viewer-ui.js` + `viewer.css` | 独立页 DOM 壳，使用同一个 `core.js`；没有外部资源、内嵌框架或绝对 URL |
-| `plugin/build-web.mjs` | 把 `web/` 源生成到 `plugin/client.js` 与 `plugin/viewer/index.html`；`--check` 检查同步 |
+| `plugin/web/core.js` | 共用呈现核心：Canvas 绘制、坐标/色标、探针读数、图像 fit/zoom 数学、参数 schema 控件与请求 |
+| `plugin/web/workspace.js` + `workspace.css` | v6 风格共享工作区：Shadow DOM 隔离、来源/成果数据树、最多 4 个画布子栏、检视器、展示/后处理菜单、图组/版本切换、窄栏折叠、主题与轮询 |
+| `plugin/web/client-ui.js` | 右侧栏 React 外壳：挂载共享工作区、注册页签与词典，不包含第二套业务 UI |
+| `plugin/web/viewer-ui.js` + `viewer.css` | 独立页最小外壳：挂载共享工作区并按当前结果更新 `?id=`；无外部资源、内嵌框架或绝对 URL |
+| `plugin/build-web.mjs` | 把 `web/` 源（core + workspace + 入口）生成到 `plugin/client.js` 与 `plugin/viewer/index.html`；`--check` 检查同步 |
 
 后续修改前端只改 `plugin/web/*`，然后运行 `node plugin/build-web.mjs`；生成的 `client.js` 与 `viewer/index.html` 一并提交。`tests/contract.mjs` 会执行 `--check`。
 
@@ -83,12 +84,12 @@
 
 ## 4. 界面（UI-01）
 
-- **共用核心**：`web/core.js` 同时生成进 `client.js` 与 `viewer/index.html`。网格逐 cell 最近邻栅格（设备像素 `ImageData` + `drawImage`）、点集散点（支持 `pointSize`）、坐标/色标/探针读数、图像缩放/平移/适应窗口/原始像素数学、schema 控件与请求都在共用核心里。
-- **右侧栏**：沿用两阶段 `sidebarRightTabs` 注册与 `sidebar.right.pane.tab` slot，读者从右栏「开始」页卡片打开，仍不自动打开。窄栏显示一张大图与有序缩略图、标题/来源/版本/组内位置；首次列表出现可用结果时自动选中一次，此后新成果与新版本只提示数量和“新版本 vN 可用”，不切换当前画面。列表按 publication 聚合版本、保留缩略图与来源/未关联运行标记，支持“更早的成果”分页；当前查看项离开最近 8 条后保留详情并固定在列表顶部。
-- **宽视口与独立页**：容器宽度 ≥ 680 px（右侧栏全屏或宽独立页）时，图组按声明的 1–4 列展示，保持原图宽高比，不足一行留下占位空格；点击子图进入单图查看，返回图组保留位置高亮。单图支持滚轮缩放、拖拽平移、双击复位、适应窗口、原始像素和 `−/+` 缩放。独立页从 `/acc/view?id=<native|publication-version>` 打开，同一版本 URL 可重开旧版；图组版本按钮直接在同页切换。
-- **版本与同步**：同 publication 内切换版本保留当前子图与缩放；版本聚合按成果名与版本按钮呈现；新版本到达不替换当前版本。标题、版本、来源、警告、画面只从当前 `id` 的详情对象渲染，切换时先清空旧详情与 payload，避免新标题配旧像素。
-- **原生与静态**：原生视图显示物理读数、悬停读数、来源与展示/后处理菜单；菜单由 `/acc/api/services?inputRef=<resultRef>` 的 schema 生成基础控件（数字/范围/枚举/布尔/文本），应用后通过 `POST /acc/api/invoke` 生成新 View 并选中；缺输入的服务显示不可用原因，未安装项不出现。静态图片只提供图片查看，不显示读数或数值处理。原生视图独立页也保留读数、渲染器参数和 schema 菜单。
-- **生成**：`plugin/client.js` 与 `plugin/viewer/index.html` 由 `plugin/build-web.mjs` 生成；`plugin/web/core.js` 中不含外部 URL、嵌入框架或宿主私有导入。
+- **共享工作区**：`web/workspace.js` + `workspace.css` 同时生成进 `client.js` 与 `viewer/index.html`，右栏与独立页使用同一实现。工作区在 Shadow DOM 内渲染，避免宿主样式互相污染；保留 `--dsw-alias-label-primary` 的 token 映射，并提供自己的深/浅主题。宿主源码未修改。
+- **布局**：宽视口（≥ 900 px）沿用 v6 三栏骨架——左侧「来源→结果」数据树、中央画布子栏、右侧读数/属性/来源检视器；窄栏折叠为当前结果下拉 + 下方检视器。数据树按已发布成果（publication 聚合版本）与逻辑来源分组；当前结果即使不在最近一页也保留。最多打开 4 个子栏，行尾数字标明结果所在的子栏；支持添加、关闭与切换当前子栏。
+- **展示与后处理**：子栏标题行提供「展示 ▾」与「后处理…」。菜单和弹窗只从 `/acc/api/services?inputRef=<resultRef|sourceRef>` 读取已安装服务；不可用项显示原因，未安装或仅规划项不出现。展示参数应用与后处理运行都经 `POST /acc/api/invoke` 生成新 View/Result，自动选中并标记「派生」，原结果不修改。静态图只提供图片查看，不显示物理读数、数值处理或后处理。
+- **图组、版本与原生视图**：图组按声明列数展示，不足一行留空；点击子图进入单图查看，返回保留位置与缩放。版本切换保留当前子图与缩放，旧版有明确徽标；新版本到达只更新列表，不替换当前画面。原生视图显示物理读数、悬停探针、来源与展示参数；单图支持滚轮缩放、拖拽平移、双击复位、适应窗口、原始像素与 `−/+`。独立页切换当前结果时更新 `?id=`，旧版可直接用 URL 重开。
+- **同步与状态**：列表每 4 秒轮询，变化时刷新树并失效当前详情/数据；手动刷新、加载更多、错误/离线/空态、帮助浮层与快捷键（仅在工作区获得焦点时生效）均在页内处理。
+- **生成**：`plugin/client.js` 与 `plugin/viewer/index.html` 由 `plugin/build-web.mjs` 生成；`plugin/web/*` 中不含外部 URL、嵌入框架或宿主私有导入。
 
 ## 5. 验证证据
 
@@ -101,7 +102,8 @@
 | `node tests/r6-backend.mjs` | 服务注册/参数 schema/生命周期、动态测试提供方（重命名合成表列 + 复用散点绘制语义的 renderer）、注销阻断与旧 View 固定、禁用重启、发布幂等/冲突/修订/图组/坏图/符号链接/上限/原子失败/资产缺失、存储重启、HTTP 路由与查看页 | PASS，177 项 |
 | `node plugin/build-web.mjs --check` | `web/` 源与生成物一致 | PASS |
 | `.tools/envs/demo/bin/python tests/check_values.py` | 渲染器切片与原始 plotfile 逐 cell 对值 | PASS，max abs diff 9.537e-07 |
-| `runs/scratch/r6-ui-test.mjs`（本地浏览器冒烟，使用真实插件路由 + 假宿主 shell） | 61 项：空态、自动选中、单图/图组、缩略图、原图 100%、版本到达不抢焦点、版本切换保留缩放、静态图无读数、未关联运行、移出最近 8 条后固定、宽视口列数/占位/返回位置、分页、原生菜单生成与应用、独立页、无页面异常 | PASS（本机忽略目录记录，不属于提交的测试） |
+| `runs/scratch/prod-viewer-flow.mjs`（本地浏览器，真实插件路由 + 独立页） | 31 项：数据树/子栏、展示菜单与不可用原因、场切片后处理生成派生视图并自动选中、散点参数应用、图组网格/单图、版本切换保留缩放、静态图只读、添加/关闭子栏、主题、刷新、窄屏结果下拉与菜单边界 | PASS（本机忽略目录记录，不属于提交的测试） |
+| `runs/scratch/prod-host-test.mjs`（本地浏览器，假 DSH 外壳 + 真实插件路由 + 本地 React bundle） | 右栏 React 外壳挂载共享工作区；compact/wide 切换、数据树、结果下拉、展示/后处理弹窗 | PASS（本机忽略目录记录，不属于提交的测试） |
 
 `tests/r6-backend.mjs` 与 UI 冒烟需要 Pillow；本机使用示例环境 `.tools/envs/demo/bin/python`（包含 VTK、easygdf、Pillow）。
 
@@ -110,6 +112,7 @@
 - 宿主：本地构建的 DSH `0.3.0-rc.4-9e7a095`，`web` profile（复制到可写隔离 `DSH_HOME`，安装 `@local/acc-frontend` 的 link 指向本仓 `plugin/`，端口 `7321`，登录 token 由宿主启动日志生成）。`GET /acc/api/self` 返回 `version: 2026-12-21.1`、`webServed: true`、`storeAvailable: true`。
 - 启动时真实宿主暴露的缺陷（已修）：新 `index.js` 初版漏写 `export const name` / `export const inject = ['tools']`，真实 profile 报 `cannot get property "tools" without inject`，插件没有激活。补齐后无警告启动；`tests/contract.mjs` 增加静态回归断言。
 - 真实宿主暴露的第二个问题（已修）：DSH `WebResourceRoute` 只回答 GET/HEAD，`POST /acc/api/invoke` 最初被宿主 405 拦截；现 `/acc/api/invoke` 单独注册为 exact `handler` 路由（Node `IncomingMessage` 有界读取 JSON），其余只读资源仍用 `resource` 前缀路由。未授权 `curl` 访问 `/acc/api/results`、`/acc/view`、资产路由均返回 401。
+- 正式 v6 工作区替换后复验（2026-12-21，隔离 `DSH_HOME`，同一固定版本与端口）：右栏页签挂载共享工作区；默认窄栏显示当前结果下拉、下方检视器与图组单图查看；宿主全屏后进入三栏，数据树、图组网格与检视器可见；添加/关闭子栏、刷新重开、独立页三栏与图组查看均通过。该真机示例库为 4 项已发布成果（两个图组、两个单图版本）；原生显示/后处理与参数应用已在本地浏览器以真实插件路由覆盖，本轮未在真机重新触发 Agent 生成原生视图。截图：`runs/scratch/prod-dsh-01.png`、`prod-dsh-02-compact.png`、`prod-dsh-05-fullscreen.png`、`prod-dsh-07-standalone.png`。
 - 真实 Agent 调用（使用 DSH 内置 Agent 与会话，工具调用成功后只回复“完成”）：
 
 | 工具 | 实际请求 | 结果 |
@@ -121,7 +124,7 @@
 | `acc_publish` 图组 | `live-agent-grp-1`，3 图 2 列 | `pub-2-v1`，figureCount 3 |
 | `acc_publish` 2×2 图组 | `live-agent-grp4-1`，4 图 2 列 | `pub-3-v1`，figureCount 4，columns 2 |
 
-- 真实浏览器验收（Playwright 驱动真实 DSH Web，1440×950，zh-CN，合成 PNG）：
+- 初版界面验收（2026-12-21，正式 v6 工作区替换前；保留作历史记录。以下旧 UI 的选择器与“新版本提示/最近 8 条”等行为已被共享工作区取代）：
   - 右侧栏「开始」页出现可选指南卡片；点开「加速器」页签后自动选中最新可用成果；图组显示有序缩略图、点击缩略图更新标题/组内位置/原图。
   - 原生视图显示物理读数；展示菜单列出已安装 renderer、对缺少输入者显示原因；参数表单应用后生成新 View 并返回对应 `pointSize` 数据。
   - 查看旧版 `pub-1-v1` 后发布 v2：当前仍显示 v1 的标题与原图，只出现新成果提示与“新版本 v2 可用”；手动切到 v2 后标题、原图与版本同步，100% 缩放保留；刷新并重新打开右栏后旧版仍在列表并可打开。
